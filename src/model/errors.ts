@@ -24,14 +24,14 @@ export interface ErrorsData {
   planets: {
     sample: string[]; S_abs: number[]; R: number[]; R_orig: number[]; M: number[]; P: number[]; M_st: number[]; steam: number[];
     sR_sample: number[]; sR_opt: number[]; sR_nom: number[]; sR_cons: number[];
-    sS_req: number[]; sS_pic: number[]; sM_rvopt: number[]; sM_rvpess: number[];
+    sS_req: number[]; sS_pic: number[]; sS_lum: number[]; sM_rvopt: number[]; sM_rvpess: number[];
   };
 }
 
 export const RHO_EARTH = 5.513;   // g cm⁻³
 
 export type RModel = 'none' | 'goal' | 'sample' | 'opt' | 'nom' | 'cons';
-export type SModel = 'none' | 'flat' | 'req' | 'pic';
+export type SModel = 'none' | 'flat' | 'lum' | 'req' | 'pic';
 export type MModel = 'none' | 'const' | 'rvopt' | 'rvpess';
 export interface ErrorModels { R: RModel; S: SModel; M: MModel }
 export type PresetKey = 'none' | 'goal' | 'optimistic' | 'pessimistic';
@@ -41,18 +41,18 @@ export const PRESETS: Record<PresetKey, { label: string; models: ErrorModels; no
                  note: 'True values: what the population looks like without measurement noise.' },
   goal:        { label: 'Mission goal', models: { R: 'goal', S: 'flat', M: 'const' },
                  note: 'PLATO mission goals for every planet: σ_R/R = 3 %, σ_M/M = 10 %, with σ_S/S = 5 %.' },
-  optimistic:  { label: 'Optimistic',   models: { R: 'sample', S: 'flat', M: 'rvopt' },
-                 note: 'Pipeline defaults: σ_R/R per sample, σ_S/S = 5 %, RV masses with σ_RV = 0.5 m/s and N_RV = 1000.' },
-  pessimistic: { label: 'Pessimistic',  models: { R: 'cons', S: 'pic', M: 'rvpess' },
-                 note: 'Per-planet radius model (end-of-life noise, G(k,b), σ_R★/R★ = 2 %), σ_S from the PIC stellar errors, RV masses with σ_RV = 1 m/s and N_RV = 100.' },
+  optimistic:  { label: 'Optimistic',   models: { R: 'opt', S: 'lum', M: 'rvopt' },
+                 note: 'Per-planet radius model (beginning-of-life noise, box fit G = 1, σ_R★/R★ = 2 %), σ_S from the Gaia luminosity (distance, G, A_G, 2 % floor), RV masses with σ_RV = 0.5 m/s and N_RV = 1000. As in the manuscript.' },
+  pessimistic: { label: 'Pessimistic',  models: { R: 'cons', S: 'req', M: 'rvpess' },
+                 note: 'Per-planet radius model (end-of-life noise, Fisher G(k,b), σ_R★/R★ = 2 %), σ_S from the PLATO stellar requirements (2 % R★, 1.5 % T_eff, 10 % M★), RV masses with σ_RV = 1 m/s and N_RV = 100. As in the manuscript.' },
 };
 
 export const R_LABEL: Record<RModel, string> = {
-  none: 'none', goal: 'mission goal · 3 %', sample: 'per sample · P1 1 %, P2 0.8 %, P4 4 %, P5 3 %',
+  none: 'none', goal: 'mission goal · 3 %', sample: 'per sample (earlier flat values) · P1 1 %, P2 0.8 %, P4 4 %, P5 3 %',
   opt: 'per planet · optimistic (BOL, G = 1)', nom: 'per planet · nominal (BOL, G(k,b), PIC σ_R★)', cons: 'per planet · conservative (EOL, G(k,b))',
 };
 export const S_LABEL: Record<SModel, string> = {
-  none: 'none', flat: 'flat · 5 %', req: 'requirements (2 % R★, 1.5 % T_eff, 10 % M★)', pic: 'PIC stellar errors, propagated',
+  none: 'none', flat: 'flat · 5 %', lum: 'Gaia luminosity (d, G, A_G, 2 % floor) + M★', req: 'requirements (2 % R★, 1.5 % T_eff, 10 % M★)', pic: 'PIC stellar errors, propagated',
 };
 export const M_LABEL: Record<MModel, string> = {
   none: 'none', const: 'mission goal · 10 %', rvopt: 'RV · σ_RV = 0.5 m/s, N_RV = 1000', rvpess: 'RV · σ_RV = 1 m/s, N_RV = 100',
@@ -71,7 +71,7 @@ export function fractions(d: ErrorsData, m: ErrorModels): { sR: number[]; sS: nu
   const fill = (v: number) => new Array<number>(n).fill(v);
   const sR = m.R === 'none' ? fill(0) : m.R === 'goal' ? fill(0.03) : m.R === 'sample' ? p.sR_sample
     : m.R === 'opt' ? p.sR_opt : m.R === 'nom' ? p.sR_nom : p.sR_cons;
-  const sS = m.S === 'none' ? fill(0) : m.S === 'flat' ? fill(0.05) : m.S === 'req' ? p.sS_req : p.sS_pic;
+  const sS = m.S === 'none' ? fill(0) : m.S === 'flat' ? fill(0.05) : m.S === 'lum' ? p.sS_lum : m.S === 'req' ? p.sS_req : p.sS_pic;
   const sM = m.M === 'none' ? fill(0) : m.M === 'const' ? fill(0.10) : m.M === 'rvopt' ? p.sM_rvopt : p.sM_rvpess;
   return { sR, sS, sM };
 }

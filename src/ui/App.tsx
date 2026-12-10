@@ -72,6 +72,7 @@ export function App() {
             <a href="#signature">Signature</a>
             <a href="#plato">PLATO</a>
             <a href="#rv">RV follow-up</a>
+            <a href="#duration">Duration</a>
             <a href="#methods">Methods</a>
             <a href="#refs">References</a>
           </nav>

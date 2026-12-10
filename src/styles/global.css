@@ -309,6 +309,7 @@ main { counter-reset: fig; }
 .stat .v { font-family: var(--serif); font-size: 30px; font-weight: 400; line-height: 1.15; font-variant-numeric: tabular-nums; }
 
 .pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; margin: 10px 0 8px; }
+.pipeline.six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 28px; }
 .pipe-step { position: relative; padding: 14px 0 0; border-top: 1px solid var(--line-2); }
 .pipe-step .n { font-family: var(--mono); font-size: 11px; color: var(--hot-soft); letter-spacing: 0.04em; }
 .pipe-step h4 { margin: 4px 0 6px; font-family: var(--serif); font-size: 22px; font-weight: 400; }
@@ -593,3 +594,18 @@ table.prov td { color: var(--ink-2); }
 .err-prose { margin-top: 16px; font-size: 13.5px; }
 .err-foot { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 10px 0 0; }
 @media (max-width: 860px) { .err-models { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Mission duration (section 05) ─────────────────────────────────────── */
+.dur-controls { margin-bottom: 22px; }
+.dur-year { min-width: 200px; flex: 1 1 200px; max-width: 320px; }
+.dur-year strong { color: var(--ink); font-weight: 600; }
+.dur-year input[type='range'] { width: 100%; accent-color: var(--warm-white); height: 30px; }
+.dur-readout { margin-top: 22px; }
+.dur-readout td .lg-dot { vertical-align: middle; margin-right: 4px; }
+.dur-cols { margin-top: 34px; }
+.dur-def td:not(:first-child) { font-size: 12px; }
+.err-foot code { overflow-wrap: anywhere; }
+.dur-readout td:first-child { white-space: nowrap; }
+@media (max-width: 860px) {
+  .pipeline.six { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
