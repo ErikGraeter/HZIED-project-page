@@ -41,12 +41,12 @@ export function Sections({ data, model, reducedMotion }: Props) {
     <main>
       {/* ── 1. Physics ───────────────────────────────────────────────────── */}
       <section className="section" aria-labelledby="physics">
-        <SectionHead num="01 · Physics" id="physics" title="Runaway greenhouse, inflated planets"
+        <SectionHead num="01 Physics" id="physics" title="Runaway greenhouse, inflated planets"
           lede="A rocky planet that absorbs more starlight than its water atmosphere can radiate away loses its oceans to a hot steam envelope, and it looks bigger in transit." />
         <div className="cols">
           <div className="prose">
-            <h3>A ceiling on cooling</h3>
-            <p>Water vapour is a greenhouse gas whose abundance rises with temperature. On a planet with oceans, warming adds vapour, which traps more heat. Below a critical absorbed flux the planet still finds an equilibrium. But the thermal emission of a water-saturated atmosphere is capped: it levels off near <strong>≈ 280 W m⁻²</strong> almost independently of surface temperature (Nakajima et al. 1992; Goldblatt et al. 2013).</p>
+            <h3>A limit on thermal emission</h3>
+            <p>Water vapour is a greenhouse gas whose abundance rises with temperature. On a planet with oceans, warming adds vapour, which traps more heat. Below a critical absorbed flux the planet still finds an equilibrium. The thermal emission of a water-saturated atmosphere, however, levels off near <strong>≈ 280 W m⁻²</strong> almost independently of surface temperature (Nakajima et al. 1992; Goldblatt et al. 2013).</p>
             <p>A planet that absorbs more than that cannot balance its energy budget. The oceans evaporate completely, the surface heats beyond ~1500 K and can melt into a <strong>magma ocean</strong> beneath a thick steam atmosphere. This runaway greenhouse limit is the <strong>inner edge of the habitable zone</strong> (Kasting et al. 1993; Kopparapu et al. 2013).</p>
             <h3>Steam makes planets look larger</h3>
             <p>Once the whole water inventory is airborne, the atmosphere is hot and extended. In transit, a planet appears as large as the level at which its atmosphere becomes opaque to starlight, which lies far above the rocky surface. Turbet et al. (2019, 2020) showed that this <strong>runaway greenhouse radius inflation</strong> makes water-rich planets measurably larger than temperate planets of the same mass.</p>
@@ -61,14 +61,14 @@ export function Sections({ data, model, reducedMotion }: Props) {
 
       {/* ── 2. Statistical signature ─────────────────────────────────────── */}
       <section className="section" aria-labelledby="signature">
-        <SectionHead num="02 · Signature" id="signature" title="From single planets to a population step"
-          lede="A 5–15 % change in radius is smaller than the natural spread among rocky planets. One planet cannot show the effect; a large enough population can." />
+        <SectionHead num="02 Signature" id="signature" title="From single planets to a population step"
+          lede="A 5–15 % change in radius is smaller than the natural spread among rocky planets. The effect therefore shows up only in the radius distribution of many planets." />
         <div className="cols">
           <RadiusDistributions planets={model.planets} S_thresh={model.params.S_thresh} />
           <div className="prose">
-            <p>Rocky planets of 0.5–5 M⊕ span roughly 0.8–1.7 R⊕ simply because their masses differ. At the fiducial water content a steam envelope adds only about 0.05–0.15 R⊕, so an inflated planet hides inside this spread. What changes is the <strong>distribution</strong>: on the hot side of the threshold a fraction <em>f</em><sub>rgh</sub> of the planets is lifted, so the mean radius jumps where the absorbed flux crosses the runaway limit.</p>
+            <p>Rocky planets of 0.5–5 M⊕ span roughly 0.8–1.7 R⊕ because their masses differ. At the fiducial water content a steam envelope adds only about 0.05–0.15 R⊕, so an inflated planet hides inside this spread. The <strong>distribution</strong> does change. On the hot side of the threshold a fraction <em>f</em><sub>rgh</sub> of the planets is lifted, so the mean radius jumps where the absorbed flux crosses the runaway limit.</p>
             <p>In the population shown above ({model.sample.meta.label}, {model.planets.length} planets), the hot-side mean rocky radius is <strong>{dRock.toFixed(3)} R⊕</strong>; with steam envelopes the same planets average <strong>{dTr.toFixed(3)} R⊕</strong>. The {cold} cold-side planets keep their rocky radii. Plotted against absorbed flux, this produces the step that Schlecker et al. (2024) called the <strong>Habitable Zone Inner Edge Discontinuity</strong>.</p>
-            <p>Not every hot planet inflates, since some formed dry or lost their water early. The step also competes with selection effects and with any intrinsic radius–flux trend of the population. That is why the HZIED is a statistical test rather than a single measurement: a model with a step at the threshold has to beat a model without one, given the data.</p>
+            <p>Not every hot planet inflates, since some formed dry or lost their water early. The step also competes with selection effects and with any intrinsic radius–flux trend of the population. The HZIED is therefore tested statistically. Given the data, a model with a step at the threshold has to fit better than a model without one.</p>
             <div className="stat-row">
               <div className="stat"><div className="k">Hot planets with steam</div><div className="v">{hot.filter((p) => p.steam).length}<small>/ {hot.length}</small></div></div>
               <div className="stat"><div className="k">Mean radius shift (hot)</div><div className="v">{signed(dTr - dRock, 3)}<small>R⊕</small></div></div>
@@ -85,7 +85,7 @@ export function Sections({ data, model, reducedMotion }: Props) {
           </div>
           <div className="paper-meta">
             <span>The Planetary Science Journal</span>
-            <span>5, 3 · 2024</span>
+            <span>5, 3 (2024)</span>
             <a href="https://doi.org/10.3847/PSJ/ad0d10" target="_blank" rel="noopener">doi:10.3847/PSJ/ad0d10 ↗</a>
           </div>
         </aside>
@@ -93,14 +93,14 @@ export function Sections({ data, model, reducedMotion }: Props) {
 
       {/* ── 3. PLATO ─────────────────────────────────────────────────────── */}
       <section className="section" aria-labelledby="plato">
-        <SectionHead num="03 · PLATO" id="plato" title="Testing the HZIED with PLATO"
-          lede="ESA's PLATO mission will find small planets around bright stars and measure their radii to a few per cent. Bright hosts also make mass measurements possible, which is what this test needs." />
+        <SectionHead num="03 PLATO" id="plato" title="Testing the HZIED with PLATO"
+          lede="ESA's PLATO mission will find small planets around bright stars and measure their radii to a few per cent. Bright hosts also allow radial-velocity masses, which the density version of the test needs." />
         <div className="cols">
           <div className="prose">
             <p><strong>PLATO</strong> (PLAnetary Transits and Oscillations of stars) monitors large fields of bright stars with 26 cameras for years at a time. Its long baselines reach small planets on temperate orbits, and bright hosts allow precise stellar parameters, ages from asteroseismology, and radial-velocity follow-up for masses (Rauer et al. 2014, 2016).</p>
           </div>
           <div className="prose">
-            <p>The thesis populates real stars of the <strong>PLATO Input Catalogue</strong> in the first field, LOPS2 (samples P1, P2, P4 and P5), with Bioverse planets and asks whether PLATO's measurements are precise enough to detect the HZIED. The cold side is the bottleneck: temperate planets on long orbits transit rarely and are the hardest to find. Where the host stars are in space is shown on the <a href="#samples">PLATO stellar samples</a> page.</p>
+            <p>The thesis populates real stars of the <strong>PLATO Input Catalogue</strong> in the first field, LOPS2 (samples P1, P2, P4 and P5), with Bioverse planets and asks whether PLATO's measurements are precise enough to detect the HZIED. The cold side limits the test, because temperate planets on long orbits transit rarely and are the hardest to find. Where the host stars are in space is shown on the <a href="#samples">PLATO stellar samples</a> page.</p>
           </div>
         </div>
         {errorsData && <ErrorsSection data={errorsData} reducedMotion={reducedMotion} />}
@@ -114,21 +114,21 @@ export function Sections({ data, model, reducedMotion }: Props) {
 
       {/* ── 6. Methods ───────────────────────────────────────────────────── */}
       <section className="section" aria-labelledby="methods">
-        <SectionHead num="06 · Methods" id="methods" title="Research & methodology"
+        <SectionHead num="06 Methods" id="methods" title="Research & methodology"
           lede="The simulation of the manuscript in the order it runs: real PLATO stars, Bioverse planets, steam inflation, PLATO's detection criteria, per-planet measurement errors, and two statistical tests repeated over many surveys." />
         <div className="pipeline six">
-          <div className="pipe-step"><div className="n">01 · STARS</div><h4>PLATO targets</h4><p>Samples P1, P2, P4 and P5 of the PLATO Input Catalogue (v2.2.0.1) in the first field, LOPS2. FGK hosts 3850–6550 K and ≤ 1.5 M☉, M dwarfs 2300–4200 K, all ≤ 2.15 R☉; L★ from R★ and T_eff.</p></div>
-          <div className="pipe-step"><div className="n">02 · PLANETS</div><h4>Bioverse population</h4><p>Bergsten et al. (2022) occurrence rates, 0.75–3.5 R⊕, 2 d ≤ P ≤ T/3; isotropic inclinations, Kipping (2013) eccentricities. Pure-silicate masses from Zeng et al. (2016); S_abs = S(1 − A)/4 with A = 0.3.</p></div>
-          <div className="pipe-step"><div className="n">03 · PHYSICS</div><h4>Steam inflation</h4><p>Above S_thresh = 280 W m⁻² a fraction f_rgh = 1 of the planets ≥ 0.5 M⊕ gets the AGNI + PALEOS steam radius (Boer, Nicholls & Lichtenberg 2025) as a relative correction, w_rr = 0.005. Masses are unchanged. <code>agni_updated</code></p></div>
-          <div className="pipe-step"><div className="n">04 · SURVEY</div><h4>Detected sample</h4><p>Non-grazing transits (b ≤ 1 − k), transit depth ≥ 50 ppm, 0.5–5 M⊕, 10–2000 W m⁻², at least three transits. Selection uses the inflated radius. <code>_observable_cuts</code></p></div>
-          <div className="pipe-step"><div className="n">05 · MEASUREMENT</div><h4>Per-planet errors</h4><p>σ_R from the PLATO radius-precision model (Rauer et al. 2025) with the planet's SNR, transit shape G(k,b) and σ_R★; σ_S from the Gaia luminosity and M★; σ_M from the RV semi-amplitude. Observed values are Gaussian draws. <code>measurement_uncertainties</code></p></div>
-          <div className="pipe-step"><div className="n">06 · STATISTICS</div><h4>Two tests, many surveys</h4><p>The Schlecker et al. (2024) step model against a constant mean, with nested sampling (dynesty); and a one-sided Welch t-test at S_thresh. Each scenario is repeated for 100 surveys; detection power ≥ 90 % counts as a reliable detection.</p></div>
+          <div className="pipe-step"><div className="n">01 STARS</div><h4>PLATO targets</h4><p>Samples P1, P2, P4 and P5 of the PLATO Input Catalogue (v2.2.0.1) in the first field, LOPS2. FGK hosts 3850–6550 K and ≤ 1.5 M☉, M dwarfs 2300–4200 K, all ≤ 2.15 R☉; L★ from R★ and T_eff.</p></div>
+          <div className="pipe-step"><div className="n">02 PLANETS</div><h4>Bioverse population</h4><p>Bergsten et al. (2022) occurrence rates, 0.75–3.5 R⊕, 2 d ≤ P ≤ T/3; isotropic inclinations, Kipping (2013) eccentricities. Pure-silicate masses from Zeng et al. (2016); S_abs = S(1 − A)/4 with A = 0.3.</p></div>
+          <div className="pipe-step"><div className="n">03 PHYSICS</div><h4>Steam inflation</h4><p>Above S_thresh = 280 W m⁻² a fraction f_rgh = 1 of the planets ≥ 0.5 M⊕ gets the AGNI + PALEOS steam radius (Boer, Nicholls & Lichtenberg 2025) as a relative correction, w_rr = 0.005. Masses are unchanged. <code>agni_updated</code></p></div>
+          <div className="pipe-step"><div className="n">04 SURVEY</div><h4>Detected sample</h4><p>Non-grazing transits (b ≤ 1 − k), transit depth ≥ 50 ppm, 0.5–5 M⊕, 10–2000 W m⁻², at least three transits. Selection uses the inflated radius. <code>_observable_cuts</code></p></div>
+          <div className="pipe-step"><div className="n">05 MEASUREMENT</div><h4>Per-planet errors</h4><p>σ_R from the PLATO radius-precision model (Rauer et al. 2025) with the planet's SNR, transit shape G(k,b) and σ_R★; σ_S from the Gaia luminosity and M★; σ_M from the RV semi-amplitude. Observed values are Gaussian draws. <code>measurement_uncertainties</code></p></div>
+          <div className="pipe-step"><div className="n">06 STATISTICS</div><h4>Two tests, many surveys</h4><p>The Schlecker et al. (2024) step model against a constant mean, with nested sampling (dynesty); and a one-sided Welch t-test at S_thresh. Each scenario is repeated for 100 surveys; detection power ≥ 90 % counts as a reliable detection.</p></div>
         </div>
         <div className="cols" style={{ marginTop: 26 }}>
           <div className="prose">
             <h3>What is real on this page</h3>
             <p>All planets are Bioverse output. Python exporters run the pipeline's own functions and write the results to the website. Two configurations are in use. The <strong>measurement-error figure</strong> (section 03) and the <strong>mission-duration figure</strong> (section 05) use the setup of the manuscript; the mission-duration curves are the manuscript's own Monte Carlo. The <strong>hero and section 02</strong> show an earlier export (exported {prov.export_date}: Dorn & Lichtenberg 2021 correction, depth ≥ {prov.observable_cuts.depth_min_ppm} ppm, f_rgh = {fid.f_rgh}) so that their controls can re-run the inflation live; a unit test checks the browser port against the pipeline (identical planet sets, radii agree to better than 2 × 10⁻⁵).</p>
-            <p>The Bayesian comparison on this page is a <strong>toy model</strong>, computed live from the planets you see: H0 has one mean radius; H1 is a step in mean radius at a free threshold, with S_thresh ~ U(10, 1000) W m⁻² as in the pipeline's H1, uniform priors on both means and a log-uniform intrinsic scatter. The evidence is integrated exactly and the 50 red lines are draws from this posterior, as in the thesis Fig. 5 — but it is not the thesis inference, which fits the Schlecker et al. (2024) step model with nested sampling.</p>
+            <p>The Bayesian comparison on this page is a <strong>toy model</strong>, computed live from the planets you see: H0 has one mean radius; H1 is a step in mean radius at a free threshold, with S_thresh ~ U(10, 1000) W m⁻² as in the pipeline's H1, uniform priors on both means and a log-uniform intrinsic scatter. The evidence is integrated exactly and the 50 red lines are draws from this posterior, as in the thesis Fig. 5. It is not the thesis inference, which fits the Schlecker et al. (2024) step model with nested sampling.</p>
           </div>
           <div className="table-scroll">
             <table className="prov">
@@ -150,7 +150,7 @@ export function Sections({ data, model, reducedMotion }: Props) {
 
       {/* ── References ───────────────────────────────────────────────────── */}
       <section className="section" aria-labelledby="refs">
-        <SectionHead num="07 · References" id="refs" title="References" lede="Key papers behind the model and the test." />
+        <SectionHead num="07 References" id="refs" title="References" lede="Key papers behind the model and the test." />
         <ul className="refs">
           <li className="key"><span className="au">Schlecker, M., Apai, D., Lichtenberg, T., et al. 2024</span>, <span className="ti">Bioverse: The Habitable Zone Inner Edge Discontinuity as an Imprint of Runaway Greenhouse Climates on Exoplanet Demographics</span>, PSJ 5, 3. <a href="https://doi.org/10.3847/PSJ/ad0d10">doi</a></li>
           <li className="key"><span className="au">Turbet, M., Ehrenreich, D., Lovis, C., Bolmont, E., Fauchez, T. 2019</span>, <span className="ti">The runaway greenhouse radius inflation effect</span>, A&A 628, A12. <a href="https://doi.org/10.1051/0004-6361/201935585">doi</a></li>
@@ -178,8 +178,8 @@ export function Sections({ data, model, reducedMotion }: Props) {
       </section>
 
       <footer className="site-footer">
-        <span>HZIED research homepage · data export {prov.export_date}{prov.repo_commit ? <> · pipeline commit <code>{prov.repo_commit}</code>{prov.repo_uncommitted_changes ? ' (with uncommitted changes)' : ''}</> : null}</span>
-        <span>Fiducial: S_thresh = {fid.S_thresh} W m⁻² · wrr = {(fid.wrr * 100).toFixed(1)} % · f_rgh = {fid.f_rgh} · seed {fid.seed}</span>
+        <span>HZIED research homepage, data export {prov.export_date}{prov.repo_commit ? <>, pipeline commit <code>{prov.repo_commit}</code>{prov.repo_uncommitted_changes ? ' (with uncommitted changes)' : ''}</> : null}</span>
+        <span>Fiducial: S_thresh = {fid.S_thresh} W m⁻², wrr = {(fid.wrr * 100).toFixed(1)} %, f_rgh = {fid.f_rgh}, seed {fid.seed}</span>
       </footer>
     </main>
   );

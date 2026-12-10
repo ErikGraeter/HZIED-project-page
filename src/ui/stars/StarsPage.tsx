@@ -27,8 +27,8 @@ const ALL: Record<SpClass, boolean> = { M: true, K: true, G: true, F: true };
 /** The HZIED pipeline's samples; P1 and P2 are added on request. */
 const PIPELINE: Record<SampleKey, boolean> = { P4: true, P5: true, P1: false, P2: false };
 const SAMPLE_TIP: Record<SampleKey, string> = {
-  P4: 'M dwarfs, V ≤ 16 — stellar input of the HZIED pipeline',
-  P5: 'FGK dwarfs and subgiants, V ≤ 13 — stellar input of the HZIED pipeline',
+  P4: 'M dwarfs, V ≤ 16; stellar input of the HZIED pipeline',
+  P5: 'FGK dwarfs and subgiants, V ≤ 13; stellar input of the HZIED pipeline',
   P1: 'Bright FGK stars, V ≤ 11 (includes P2)',
   P2: 'Brightest FGK stars, V ≤ 8.5 (a subset of P1)',
 };
@@ -165,13 +165,13 @@ export default function StarsPage({ reducedMotion }: { reducedMotion: boolean })
           {hoverRec && hover && (
             <div className="map-tip" style={{ transform: `translate(${hover.x + 14}px, ${hover.y - 10}px)` }}>
               <b>PIC {hoverRec.pic}</b>
-              <span>{hoverRec.sample.join(' + ')} · {hoverRec.spt} · {hoverRec.d < 100 ? hoverRec.d.toFixed(1) : Math.round(hoverRec.d)} pc</span>
+              <span>{hoverRec.sample.join(' + ')}, {hoverRec.spt}, {hoverRec.d < 100 ? hoverRec.d.toFixed(1) : Math.round(hoverRec.d)} pc</span>
             </div>
           )}
         </div>
 
         <aside className="map-panel map-left">
-          <p className="map-kicker">PLATO Input Catalogue · LOPS2 field</p>
+          <p className="map-kicker">PLATO Input Catalogue, LOPS2 field</p>
           <h1>The PLATO stellar samples</h1>
           <p className="map-intro">
             Each point is a catalogued target star, placed at its distance in Galactic coordinates
@@ -186,7 +186,7 @@ export default function StarsPage({ reducedMotion }: { reducedMotion: boolean })
               {SAMPLES.map((k) => (
                 <button key={k} className="cls" aria-pressed={sel.samples[k]}
                   onClick={() => toggleSample(k)} onDoubleClick={() => onlySample(k)}
-                  title={`${SAMPLE_TIP[k]} — click to toggle, double-click to show only this sample`}>
+                  title={`${SAMPLE_TIP[k]}. Click to toggle, double-click to show only this sample`}>
                   <i className="sw" style={{ background: SAMPLE_COLORS[k] }} />
                   <b>{k}</b>
                   <span>{m ? int(m.samples[k]?.n ?? 0) : ''}</span>
@@ -211,7 +211,7 @@ export default function StarsPage({ reducedMotion }: { reducedMotion: boolean })
                 return (
                   <button key={k} className="cls" aria-pressed={sel.classes[k]} disabled={!nk && !sel.classes[k]}
                     onClick={() => toggleClass(k)} onDoubleClick={() => onlyClass(k)}
-                    title={`${CLASS_NAME[k]} — click to toggle, double-click to show only this class`}>
+                    title={`${CLASS_NAME[k]}. Click to toggle, double-click to show only this class`}>
                     <i className="sw" style={{ background: CLASS_COLORS[k] }} />
                     <b>{k}</b>
                     <span>{int(nk)}</span>
@@ -243,16 +243,16 @@ export default function StarsPage({ reducedMotion }: { reducedMotion: boolean })
           {system ? (
             <>
               {system.planets.map((p) => <span key={p.kind}><i className="dot" style={{ background: KIND_COLORS[p.kind] }} />{p.label}</span>)}
-              <span className="note">Other stars at their real positions · planets illustrative, enlarged</span>
-              <span className="hint on">Drag to look around · scroll to zoom · Esc returns to the map</span>
+              <span className="note">Other stars at their real positions; planets illustrative and enlarged</span>
+              <span className="hint on">Drag to look around, scroll to zoom, Esc returns to the map</span>
             </>
           ) : <>
           {mode === 'sample'
             ? SAMPLES.filter((k) => sel.samples[k]).map((k) => <span key={k}><i className="dot" style={{ background: SAMPLE_COLORS[k] }} />{SAMPLE_LABEL[k]}</span>)
             : [...CLASSES].reverse().map((k) => <span key={k}><i className="dot" style={{ background: CLASS_COLORS[k] }} />{k}</span>)}
           <span><i className="dot sun" />Sun</span>
-          <span className="note">Positions to scale · point size grows weakly with luminosity</span>
-          <span className={`hint${intro && cat ? ' on' : ''}`}>Drag to rotate · scroll to zoom · right-drag to pan · click a star</span>
+          <span className="note">Positions to scale; point size grows weakly with luminosity</span>
+          <span className={`hint${intro && cat ? ' on' : ''}`}>Drag to rotate, scroll to zoom, right-drag to pan, click a star</span>
           </>}
         </div>
       </section>
@@ -281,9 +281,9 @@ function Notes({ m }: { m: StarMeta }) {
       <div className="prose">
         <h3>Where the stars come from</h3>
         <p>The samples are taken from the PLATO Input Catalogue of targets (tPIC, version 2.2.0.1) for the first long-pointing field, LOPS2 (Montalto et al. 2026). Sample membership is the catalogue's own flag. On top of it, the stars pass the quality cuts that the HZIED pipeline applies before it draws planets:</p>
-        <p><strong>P5</strong>: 3850–6550 K, M ≤ 1.5 M☉, R ≤ 2.5 R☉ — {int(P5.n)} of {int(P5.n_flagged)} flagged stars.<br />
-          <strong>P4</strong>: 2300–4200 K, M ≤ 0.65 M☉, R ≤ 0.85 R☉ — {int(P4.n)} of {int(P4.n_flagged)} flagged stars.</p>
-        {P1 && P2 && <p>The bright samples are not used by the pipeline and are shown for context, with the same cuts as P5: <strong>P1</strong> (V ≤ 11) — {int(P1.n)} of {int(P1.n_flagged)} flagged stars; <strong>P2</strong> (V ≤ 8.5) — {int(P2.n)} of {int(P2.n_flagged)}, all of them also in P1.{m.overlaps?.['P1&P5'] === 0 && ' In the catalogue flags P1 and P5 share no star, so P5 here is the FGK sample beside P1, not a superset of it.'} With P1 and P2 both shown, P2 stars are drawn in the P2 colour.</p>}
+        <p><strong>P5</strong>: 3850–6550 K, M ≤ 1.5 M☉, R ≤ 2.5 R☉; {int(P5.n)} of {int(P5.n_flagged)} flagged stars pass.<br />
+          <strong>P4</strong>: 2300–4200 K, M ≤ 0.65 M☉, R ≤ 0.85 R☉; {int(P4.n)} of {int(P4.n_flagged)} flagged stars pass.</p>
+        {P1 && P2 && <p>The bright samples are not used by the pipeline and are shown for context, with the same cuts as P5: <strong>P1</strong> (V ≤ 11) with {int(P1.n)} of {int(P1.n_flagged)} flagged stars; <strong>P2</strong> (V ≤ 8.5) with {int(P2.n)} of {int(P2.n_flagged)}, all of them also in P1.{m.overlaps?.['P1&P5'] === 0 && ' In the catalogue flags P1 and P5 share no star, so P5 here is a separate FGK sample next to P1 and does not contain it.'} With P1 and P2 both shown, P2 stars are drawn in the P2 colour.</p>}
         <p>No star is flagged as both P4 and P5{m.n_in_both ? ` (except ${m.n_in_both}, drawn once)` : ''}{m.overlaps?.['P1&P4'] === 0 ? ', and none as both P4 and P1' : ''}. Masses, radii and temperatures are the catalogue values; luminosities are derived from them as in the pipeline, L = R²(T<sub>eff</sub>/5778 K)⁴.</p>
       </div>
       <div className="prose">
@@ -294,10 +294,10 @@ function Notes({ m }: { m: StarMeta }) {
       </div>
       <div className="prose">
         <h3>Limits of the picture</h3>
-        <p>The cone is the shape of one PLATO pointing, not of the solar neighbourhood: outside the field the sky is not empty, it is just not in these samples. Both cones end where the magnitude limits end. The most luminous P5 stars, F-type subgiants, stay brighter than V&nbsp;=&nbsp;13 out to {(P5.d_max / 1000).toFixed(1)} kpc, while even early M dwarfs drop below V&nbsp;=&nbsp;16 by about {Math.round(P4.d_max / 10) * 10} pc.</p>
+        <p>The cone is the shape of one PLATO pointing. Outside the field there are stars as well; they are just not in these samples. Both cones end where the magnitude limits end. The most luminous P5 stars, F-type subgiants, stay brighter than V&nbsp;=&nbsp;13 out to {(P5.d_max / 1000).toFixed(1)} kpc, while even early M dwarfs drop below V&nbsp;=&nbsp;16 by about {Math.round(P4.d_max / 10) * 10} pc.</p>
         <p>The spectral classes are not measured. They are assigned from T<sub>eff</sub> using the Pecaut &amp; Mamajek (2013) dwarf sequence. With T<sub>eff</sub> uncertainties of about 200 K, a star near a class boundary (K/M at about 3850 K) could belong to either class. P5 contains subgiants, for which the dwarf class only labels the temperature.</p>
         <p>Point sizes and the glow are for readability. The faint background band follows the Galactic plane and brightens towards the Galactic centre, as the Milky Way does on the sky.</p>
-        <p>The Galactic disk is context, not data. It is drawn as haze in the same Galactic frame as the stars: the Sun 8.15 kpc from the centre (Reid et al. 2019) and 21 pc above the midplane (Bennett &amp; Bovy 2019), four logarithmic spiral arms with a 12.8° pitch (Vallée 2008), the Local arm just outside the Sun, and a central bar. Arm positions are approximate to a few hundred parsecs; the button above hides the layer.</p>
+        <p>The Galactic disk is drawn only for orientation and is not data. It appears as haze in the same Galactic frame as the stars: the Sun 8.15 kpc from the centre (Reid et al. 2019) and 21 pc above the midplane (Bennett &amp; Bovy 2019), four logarithmic spiral arms with a 12.8° pitch (Vallée 2008), the Local arm just outside the Sun, and a central bar. Arm positions are approximate to a few hundred parsecs; the button above hides the layer.</p>
       </div>
     </div>
   );

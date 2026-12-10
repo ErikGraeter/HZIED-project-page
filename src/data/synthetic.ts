@@ -51,7 +51,7 @@ export function syntheticData(): HziedData {
     schema: 1,
     synthetic: true,
     provenance: {
-      generator: 'synthetic fallback (src/data/synthetic.ts) — NOT Bioverse output',
+      generator: 'synthetic fallback (src/data/synthetic.ts), NOT Bioverse output',
       repo_commit: null, repo_uncommitted_changes: false, export_date: '—',
       inflation_model: 'analytic stand-in: R_steam/R_dry = 1 + (0.105 + 1.9 wrr) M^-0.45',
       observable_cuts: { M_min: 0.5, M_max: 5, R_min: 0.75, S_min: 10, S_max: 2000, depth_min_ppm: 80, transiting: true },

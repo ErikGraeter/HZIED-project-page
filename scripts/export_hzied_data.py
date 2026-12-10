@@ -68,7 +68,7 @@ SIGMA_R = {'generic': 0.02, 'P4': 0.04, 'P5': 0.03}
 SAMPLES = [
     dict(key='artificial', label='Artificial population', short='Artificial',
          description=('Simulated planets around nearby stars from the Gaia Catalogue of '
-                      'Nearby Stars with Bergsten+2022 occurrence rates — the setup of '
+                      'Nearby Stars with Bergsten+2022 occurrence rates, the setup of '
                       'Schlecker et al. (2024). 0.5–5 M⊕, transit depth ≥ 80 ppm.'),
          parts=['generic'], mission_duration_yr=None, M_max=5.0, depth_min_ppm=80),
     dict(key='plato', label='PLATO targets (P4 + P5)', short='PLATO',

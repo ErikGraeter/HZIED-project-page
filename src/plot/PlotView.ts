@@ -387,7 +387,7 @@ export class PlotView {
       g.fillText('Runaway greenhouse threshold', X, y1 - 24);
       g.fillStyle = COLORS.muted;
       g.font = `500 ${small ? 9.5 : 10.5}px ${FONT}`;
-      g.fillText(`HZ inner edge · S_thresh = ${Math.round(S)} W m⁻²`, X, y1 - 10);
+      g.fillText(`HZ inner edge, S_thresh = ${Math.round(S)} W m⁻²`, X, y1 - 10);
     }
     g.restore();
   }
@@ -466,7 +466,7 @@ export class PlotView {
     g.fillText(`ΔR̄ = ${dR >= 0 ? '+' : '−'}${Math.abs(dR).toFixed(3)} R⊕`, bx + 8, ym - 8);
     g.fillStyle = COLORS.muted;
     g.font = `500 ${this.w < 520 ? 9.5 : 10.5}px ${FONT}`;
-    g.fillText(`hot ${c.muHot.toFixed(3)} · cold ${c.muCold.toFixed(3)}`, bx + 8, ym + 8);
+    g.fillText(`hot ${c.muHot.toFixed(3)}, cold ${c.muCold.toFixed(3)}`, bx + 8, ym + 8);
     g.restore();
   }
 
@@ -585,7 +585,7 @@ export class PlotView {
     };
     if (select > 0.3 && Number.isFinite(b.S)) {
       const dR = b.muHot - b.muCold;
-      const txt = `Best fit · S_thresh ≈ ${Math.round(b.S)} W m⁻² · ΔR̄ = ${dR >= 0 ? '+' : '−'}${Math.abs(dR).toFixed(3)} R⊕`;
+      const txt = `Best fit: S_thresh ≈ ${Math.round(b.S)} W m⁻², ΔR̄ = ${dR >= 0 ? '+' : '−'}${Math.abs(dR).toFixed(3)} R⊕`;
       const xs = Math.min(x1, Math.max(x0, this.x(b.S)));
       const right = xs > (x0 + x1) / 2;
       pill(txt, right ? xs - 10 : xs + 10, this.y(Math.max(b.muHot, b.muCold)) - 26, right ? 'right' : 'left', COLORS.best, 2.8, smooth(0.3, 0.8, select));

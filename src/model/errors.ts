@@ -38,7 +38,7 @@ export type PresetKey = 'none' | 'goal' | 'optimistic' | 'pessimistic';
 
 export const PRESETS: Record<PresetKey, { label: string; models: ErrorModels; note: string }> = {
   none:        { label: 'No errors',    models: { R: 'none', S: 'none', M: 'none' },
-                 note: 'True values: what the population looks like without measurement noise.' },
+                 note: 'True values of the population, without measurement noise.' },
   goal:        { label: 'Mission goal', models: { R: 'goal', S: 'flat', M: 'const' },
                  note: 'PLATO mission goals for every planet: σ_R/R = 3 %, σ_M/M = 10 %, with σ_S/S = 5 %.' },
   optimistic:  { label: 'Optimistic',   models: { R: 'opt', S: 'lum', M: 'rvopt' },
@@ -48,14 +48,14 @@ export const PRESETS: Record<PresetKey, { label: string; models: ErrorModels; no
 };
 
 export const R_LABEL: Record<RModel, string> = {
-  none: 'none', goal: 'mission goal · 3 %', sample: 'per sample (earlier flat values) · P1 1 %, P2 0.8 %, P4 4 %, P5 3 %',
-  opt: 'per planet · optimistic (BOL, G = 1)', nom: 'per planet · nominal (BOL, G(k,b), PIC σ_R★)', cons: 'per planet · conservative (EOL, G(k,b))',
+  none: 'none', goal: 'mission goal, 3 %', sample: 'per sample (earlier flat values): P1 1 %, P2 0.8 %, P4 4 %, P5 3 %',
+  opt: 'per planet, optimistic (BOL, G = 1)', nom: 'per planet, nominal (BOL, G(k,b), PIC σ_R★)', cons: 'per planet, conservative (EOL, G(k,b))',
 };
 export const S_LABEL: Record<SModel, string> = {
-  none: 'none', flat: 'flat · 5 %', lum: 'Gaia luminosity (d, G, A_G, 2 % floor) + M★', req: 'requirements (2 % R★, 1.5 % T_eff, 10 % M★)', pic: 'PIC stellar errors, propagated',
+  none: 'none', flat: 'flat, 5 %', lum: 'Gaia luminosity (d, G, A_G, 2 % floor) + M★', req: 'requirements (2 % R★, 1.5 % T_eff, 10 % M★)', pic: 'PIC stellar errors, propagated',
 };
 export const M_LABEL: Record<MModel, string> = {
-  none: 'none', const: 'mission goal · 10 %', rvopt: 'RV · σ_RV = 0.5 m/s, N_RV = 1000', rvpess: 'RV · σ_RV = 1 m/s, N_RV = 100',
+  none: 'none', const: 'mission goal, 10 %', rvopt: 'RV, σ_RV = 0.5 m/s, N_RV = 1000', rvpess: 'RV, σ_RV = 1 m/s, N_RV = 100',
 };
 
 export function presetOf(m: ErrorModels): PresetKey | null {

@@ -68,10 +68,10 @@ export function DurationSection({ data }: { data: DurationData }) {
   return (
     <section className="section" aria-labelledby="duration">
       <div className="section-head">
-        <div className="section-num">05 · Mission duration</div>
+        <div className="section-num">05 Mission duration</div>
         <div>
           <h2 id="duration">How long must PLATO look?</h2>
-          <p className="lede">Cold-side planets orbit slowly, so every additional year on a field adds the planets the test is missing. Here the full simulation of the manuscript, 100 surveys per scenario, is repeated for observing times of one to ten years.</p>
+          <p className="lede">Cold-side planets orbit slowly, so every additional year on a field adds the planets the test is missing. The full simulation of the manuscript (100 surveys per scenario) is repeated here for observing times of one to ten years.</p>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ export function DurationSection({ data }: { data: DurationData }) {
           </div>
         )}
         <label className="err-ctl dur-year">
-          <span className="ctl-k">Observing time · <strong>{yr} yr</strong></span>
+          <span className="ctl-k">Observing time: <strong>{yr} yr</strong></span>
           <input type="range" min={1} max={tMax} step={1} value={yr} onChange={(e) => setYear(+e.target.value)} aria-label="Observing time in years" />
         </label>
       </div>
@@ -125,7 +125,7 @@ export function DurationSection({ data }: { data: DurationData }) {
           year={yr} onYear={setYear} />
         <figcaption>
           {metric === 'z90'
-            ? <>Z₉₀ is the significance that 90 % of the simulated surveys reach: the one-sided Welch t-test p-value of each survey is converted to Z = Φ⁻¹(1 − p), and Z₉₀ is its 10th percentile. The HZIED is reliably detected at a level Z when Z₉₀ ≥ Z. Bands: 16–84 % bootstrap interval over the surveys.</>
+            ? <>Z₉₀ is the significance that 90 % of the simulated surveys reach. The one-sided Welch t-test p-value of each survey is converted to Z = Φ⁻¹(1 − p), and Z₉₀ is its 10th percentile. The HZIED is reliably detected at a level Z when Z₉₀ ≥ Z. The bands show the 16–84 % bootstrap interval over the surveys.</>
             : <>Detection power: fraction of the {cfg.n_realisations} surveys whose one-sided Welch t-test reaches {level.label}. Bands: binomial standard error. The dotted line marks the 90 % criterion of the manuscript.</>}
           {' '}Each survey redraws the population and the measurement noise; surveys with fewer than three planets on one side count as non-detections.
           {schedule === 'three_fields' ? ' Further fields use the LOPS2 stars with an independent planet population, since their catalogues are not yet available.' : ''}
@@ -155,19 +155,19 @@ export function DurationSection({ data }: { data: DurationData }) {
           </tbody>
         </table>
       </div>
-      <p className="err-foot">Medians over the surveys for the {observable} test{schedule === 'three_fields' ? ', all fields combined' : ''}. Choose the significance level with “Detection power”.</p>
+      <p className="err-foot">Medians over the surveys for the {observable} test{schedule === 'three_fields' ? ', all fields combined' : ''}. The significance level is set with the "Detection power" switch.</p>
 
       <div className="cols dur-cols">
         <div className="prose">
-          <h3>Radii alone need a long stare</h3>
+          <h3>Radii alone need many years</h3>
           <p>With PLATO's mission-goal radii (3 %), the radius test reaches p &lt; 0.05 in {pct(key.powR1)} of the surveys after one year and in {pct(key.powR4)} after four; the 90 % criterion is met after <strong>{yrs(key.rGoal)}</strong>. With the per-planet optimistic radius errors this takes <strong>{yrs(key.rOpt)}</strong>. Beyond about five years the radius significance no longer rises, although the sample keeps growing.</p>
-          <p>The cold side is what a longer mission buys. After two years a median survey holds {Math.round(key.n2)} planets, of which {Math.round(key.cold2)} lie below S<sub>thresh</sub>; after ten years it is {Math.round(key.n10)} and {Math.round(key.cold10)}.</p>
+          <p>A longer mission mainly adds cold-side planets. After two years a median survey holds {Math.round(key.n2)} planets, of which {Math.round(key.cold2)} lie below S<sub>thresh</sub>; after ten years it is {Math.round(key.n10)} and {Math.round(key.cold10)}.</p>
         </div>
         <div className="prose">
-          <h3>Masses change the picture</h3>
-          <p>Bulk density turns the radius step into a step roughly three times larger. With mission-goal masses (10 %) the density test passes 3σ in 90 % of the surveys after <strong>{yrs(key.dGoal3)}</strong>. Realistic RV masses are less forgiving: with the optimistic follow-up (σ<sub>RV</sub> = 0.5 m/s, 1000 RVs per planet) p &lt; 0.05 in 90 % of the surveys takes <strong>{yrs(key.dOpt)}</strong>; with the pessimistic follow-up (1 m/s, 100 RVs) it takes {key.dPess === null ? 'longer than ten years' : `${key.dPess} yr`}. With realistic masses, the precision of the RV follow-up, not the PLATO baseline, limits the density test.</p>
+          <h3>Density test with RV masses</h3>
+          <p>Bulk density turns the radius step into a step roughly three times larger. With mission-goal masses (10 %) the density test passes 3σ in 90 % of the surveys after <strong>{yrs(key.dGoal3)}</strong>. With realistic RV masses it takes longer. With the optimistic follow-up (σ<sub>RV</sub> = 0.5 m/s, 1000 RVs per planet) p &lt; 0.05 in 90 % of the surveys takes <strong>{yrs(key.dOpt)}</strong>; with the pessimistic follow-up (1 m/s, 100 RVs) it takes {key.dPess === null ? 'longer than ten years' : `${key.dPess} yr`}. For the density test, the precision of the RV follow-up matters more than the length of the PLATO baseline.</p>
           <h3>One field or three?</h3>
-          <p>After six years, three fields of two years each give {threeVsOne.map((r) => `${Math.round(r.nThree)}`).join(' / ')} planets against {threeVsOne.map((r) => `${Math.round(r.nOne)}`).join(' / ')} for LOPS2 alone (mission goal / optimistic / pessimistic), with {Math.round(threeVsOne[0].cThree)} instead of {Math.round(threeVsOne[0].cOne)} cold-side planets (mission goal). Note that the further fields are approximated by the LOPS2 stars. The density Z₉₀ after six years is {threeVsOne.map((r) => fmtZ(r.three)).join(' / ')} for three fields and {threeVsOne.map((r) => fmtZ(r.one)).join(' / ')} for one field.</p>
+          <p>After six years, three fields of two years each give {threeVsOne.map((r) => `${Math.round(r.nThree)}`).join(' / ')} planets against {threeVsOne.map((r) => `${Math.round(r.nOne)}`).join(' / ')} for LOPS2 alone (mission goal / optimistic / pessimistic), with {Math.round(threeVsOne[0].cThree)} instead of {Math.round(threeVsOne[0].cOne)} cold-side planets (mission goal). The further fields are approximated by the LOPS2 stars. The density Z₉₀ after six years is {threeVsOne.map((r) => fmtZ(r.three)).join(' / ')} for three fields and {threeVsOne.map((r) => fmtZ(r.one)).join(' / ')} for one field.</p>
         </div>
       </div>
 
@@ -180,7 +180,7 @@ export function DurationSection({ data }: { data: DurationData }) {
       <p className="err-foot">
         <span className="tag toy">preliminary</span> Results of the manuscript in preparation; p-values above about 3σ rely on the analytic tail of the t-distribution and are not yet calibrated against simulations without a signal.
         Setup: {cfg.samples.join(', ')} around PIC stars in LOPS2, S<sub>thresh</sub> = {cfg.S_thresh} W m⁻², w<sub>rr</sub> = {cfg.wrr}, f<sub>rgh</sub> = {cfg.f_rgh}, AGNI inflation{cfg.use_dl21 ? ' with DL21' : ''}, depth ≥ {cfg.depth_min_ppm} ppm, {cfg.M_min}–{cfg.M_max} M⊕{cfg.non_grazing ? ', non-grazing transits' : ''}, at least three transits.
-        Source: <code>{data.provenance.source}</code>{data.provenance.hzied_commit ? <> · pipeline commit <code>{data.provenance.hzied_commit}</code>{data.provenance.hzied_uncommitted_science_files ? ' (with uncommitted changes)' : ''}</> : null}.
+        Source: <code>{data.provenance.source}</code>{data.provenance.hzied_commit ? <>, pipeline commit <code>{data.provenance.hzied_commit}</code>{data.provenance.hzied_uncommitted_science_files ? ' (with uncommitted changes)' : ''}</> : null}.
       </p>
     </section>
   );

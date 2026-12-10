@@ -47,7 +47,7 @@ export function OlrSchematic() {
   return (
     <figure className="figure card">
       <h4>Why there is a threshold</h4>
-      <p className="card-sub">Thermal emission of a water-rich atmosphere vs. surface temperature — schematic</p>
+      <p className="card-sub">Thermal emission of a water-rich atmosphere vs. surface temperature (schematic)</p>
       <div className="chart">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Schematic: outgoing longwave radiation rises with surface temperature, then saturates near 280 W per square metre between about 350 and 1500 K, then rises again.">
           <g className="grid">
@@ -173,8 +173,8 @@ export function RadiusDistributions({ planets, S_thresh }: { planets: Planet[]; 
   const bw = (v: number[]) => Math.max(0.025, 1.06 * sd(v) * Math.pow(Math.max(v.length, 2), -0.2));
   const series = useMemo(() => [
     { key: 'cold', label: 'cold side', color: COLORS.cold, dash: '', fill: true, vals: cold.map((p) => p.R_obs) },
-    { key: 'hotrock', label: 'hot side — rocky radius', color: COLORS.hot, dash: '5 4', fill: false, vals: hot.map((p) => p.R_orig * (p.R_obs / p.R)) },
-    { key: 'hot', label: 'hot side — transit radius', color: COLORS.hot, dash: '', fill: true, vals: hot.map((p) => p.R_obs) },
+    { key: 'hotrock', label: 'hot side, rocky radius', color: COLORS.hot, dash: '5 4', fill: false, vals: hot.map((p) => p.R_orig * (p.R_obs / p.R)) },
+    { key: 'hot', label: 'hot side, transit radius', color: COLORS.hot, dash: '', fill: true, vals: hot.map((p) => p.R_obs) },
   ].filter((s) => s.vals.length > 1).map((s) => ({ ...s, dens: kde(s.vals, grid, bw(s.vals)), mean: s.vals.reduce((a, b) => a + b, 0) / s.vals.length })),
   [planets, S_thresh, grid]); // eslint-disable-line react-hooks/exhaustive-deps
   const yMax = Math.max(0.1, ...series.flatMap((s) => s.dens)) * 1.12;
@@ -219,7 +219,7 @@ export function RadiusDistributions({ planets, S_thresh }: { planets: Planet[]; 
             <line x1={m.l} x2={W - m.r} y1={H - m.b} y2={H - m.b} />
             {x.ticks(6).map((v) => <text key={v} x={x(v)} y={H - m.b + 16} textAnchor="middle">{v.toFixed(1)}</text>)}
           </g>
-          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 6} textAnchor="middle">planet radius [R⊕] — ticks at the top mark the means</text>
+          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 6} textAnchor="middle">planet radius [R⊕]; ticks at the top mark the means</text>
           <text className="lbl" transform={`translate(14 ${(H - m.b + m.t) / 2}) rotate(-90)`} textAnchor="middle">density</text>
         </svg>
       </div>
@@ -245,7 +245,7 @@ export function EvidenceVsN({ curves }: { curves: { label: string; seq: StepFit[
       <div className="chart-legend">
         {curves.map((c, k) => {
           const v = c.seq[c.seq.length - 1]?.lnK ?? 0;
-          return <span key={c.label}><i className="lg-line" style={{ borderColor: SAMPLE_COLORS[k] }} />{c.label} · ln ΔZ {v >= 0 ? '+' : '−'}{Math.abs(v).toFixed(1)}</span>;
+          return <span key={c.label}><i className="lg-line" style={{ borderColor: SAMPLE_COLORS[k] }} />{c.label}, ln ΔZ {v >= 0 ? '+' : '−'}{Math.abs(v).toFixed(1)}</span>;
         })}
         <span><i className="lg-line" style={{ borderColor: 'rgba(255,190,140,0.6)', borderTopStyle: 'dashed' }} />strong evidence (ln ΔZ = 5)</span>
       </div>

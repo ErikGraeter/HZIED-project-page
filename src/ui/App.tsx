@@ -36,8 +36,8 @@ export function App() {
   }, []);
   useEffect(() => {
     const h = window.location.hash;
-    if (page === 'samples') { window.scrollTo({ top: 0 }); document.title = 'PLATO stellar samples — HZIED'; return; }
-    document.title = 'HZIED — Habitable Zone Inner Edge Discontinuity';
+    if (page === 'samples') { window.scrollTo({ top: 0 }); document.title = 'PLATO stellar samples | HZIED'; return; }
+    document.title = 'HZIED: Habitable Zone Inner Edge Discontinuity';
     // returning from the other page: jump to the requested section once Home is mounted
     const el = h.length > 1 ? document.getElementById(h.slice(1)) : null;
     if (el) requestAnimationFrame(() => el.scrollIntoView());

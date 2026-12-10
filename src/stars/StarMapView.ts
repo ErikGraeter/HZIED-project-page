@@ -27,10 +27,10 @@ export type ColorMode = 'sample' | 'class';
 
 export const SAMPLE_COLORS = { P4: '#ff8a5b', P5: '#86b9ff', P1: '#6fdcb4', P2: '#d99bff' } as const;
 export const SAMPLE_LABEL = {
-  P4: 'P4 · M dwarfs',
-  P5: 'P5 · FGK dwarfs and subgiants',
-  P1: 'P1 · bright FGK stars, V ≤ 11',
-  P2: 'P2 · brightest FGK stars, V ≤ 8.5',
+  P4: 'P4: M dwarfs',
+  P5: 'P5: FGK dwarfs and subgiants',
+  P1: 'P1: bright FGK stars, V ≤ 11',
+  P2: 'P2: brightest FGK stars, V ≤ 8.5',
 } as const;
 /** Sample group of each star (index into uColS): P4, P5, P1 without P2, P2. */
 const GROUP_SAMPLE = ['P4', 'P5', 'P1', 'P2'] as const;
@@ -327,7 +327,7 @@ export class StarMapView {
     for (const r of RINGS) {
       const pts = Array.from({ length: 256 }, (_, k) => fromLB((k / 256) * 360, 0, r));
       line(pts, 0x9fb4d8, r === 1000 ? 0.16 : 0.13, true);
-      this.addLabel(`${r} pc · ${(r * PC_TO_LY).toFixed(1)} ly`, fromLB(LABEL_L, 0, r), 'ring');
+      this.addLabel(`${r} pc (${(r * PC_TO_LY).toFixed(1)} ly)`, fromLB(LABEL_L, 0, r), 'ring');
     }
     for (let l = 0; l < 360; l += 30) {
       line([fromLB(l, 0, l === 0 ? 0 : 50), fromLB(l, 0, 1000)], 0x9fb4d8, l === 0 ? 0.22 : 0.05);
@@ -570,7 +570,7 @@ export class StarMapView {
       const R = (10.0 / Math.pow(1.4289, k)) * Math.exp((phi - Math.PI) * 0.2272);
       return toScene(R_SUN + 1000 * R * Math.cos(phi), 1000 * R * Math.sin(phi), -Z_SUN);
     };
-    this.addLabel(`Galactic centre · ${(R_SUN / 1000).toFixed(2)} kpc`, toScene(R_SUN, 0, -Z_SUN), 'gal', false);
+    this.addLabel(`Galactic centre, ${(R_SUN / 1000).toFixed(2)} kpc`, toScene(R_SUN, 0, -Z_SUN), 'gal', false);
     this.addLabel('Perseus arm', armAt(0, Math.PI + 0.55), 'gal', false);
     this.addLabel('Sagittarius–Carina arm', armAt(1, Math.PI - 0.5), 'gal', false);
     this.addLabel('Scutum–Centaurus arm', armAt(2, Math.PI - 0.9), 'gal', false);
