@@ -167,8 +167,8 @@ export function ErrorsSection({ data, reducedMotion }: { data: ErrorsData; reduc
             5th–95th percentile over the {totalN} planets. Per-planet values come from the pipeline (<code>measurement_uncertainties.py</code>, <code>pipeline._rv_sigma_M_frac</code>) for a {cfg.mission_duration_yr}-yr LOPS2 pointing.
           </p>
           <div className="prose err-prose">
-            <p><strong>Population.</strong> {sampleLabel} around real PIC stars, {cfg.mission_duration_yr}-yr mission, population seed {cfg.population_seed}, {cfg.M_min}–{cfg.M_max} M⊕, transit depth ≥ {cfg.depth_min_ppm} ppm, non-grazing transits, AGNI steam inflation with w<sub>rr</sub> = {cfg.wrr} and f<sub>rgh</sub> = {cfg.f_rgh}. {Object.entries(data.counts).map(([s, c]) => `${s}: ${c.n}`).join(' · ')} planets.</p>
-            <p><strong>Noise.</strong> R, S and M get independent Gaussian errors; the covariance through R★ is not modelled. Draw n is reproducible: the same draw number always gives the same measurement.</p>
+            <p><strong>Population.</strong> {sampleLabel} around real PIC stars, {cfg.mission_duration_yr}-yr mission, population seed {cfg.population_seed}, {cfg.M_min}–{cfg.M_max} M⊕, transit depth ≥ {cfg.depth_min_ppm} ppm, non-grazing transits, AGNI steam inflation with w<sub>rr</sub> = {cfg.wrr} and f<sub>rgh</sub> = {cfg.f_rgh}. {Object.entries(data.counts).map(([s, c]) => `${s}: ${c.n}`).join(', ')} planets.</p>
+            <p><strong>Noise.</strong> R, S and M get independent Gaussian errors; the covariance through R★ is not modelled. Draws are reproducible, so the same draw number always gives the same measurement.</p>
           </div>
         </div>
       </div>
@@ -179,7 +179,7 @@ export function ErrorsSection({ data, reducedMotion }: { data: ErrorsData; reduc
 function ModelSelect<T extends string>({ label, value, options, onChange, hint }: { label: string; value: T; options: Record<T, string>; onChange: (v: string) => void; hint?: string }) {
   return (
     <label className="err-field">
-      <span>{label}{hint && <small> · {hint}</small>}</span>
+      <span>{label}{hint && <small> ({hint})</small>}</span>
       <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
         {(Object.entries(options) as [T, string][]).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
       </select>

@@ -169,9 +169,9 @@ export function RvOrbitFigure({ demo, reducedMotion }: { demo: OrbitDemo; reduce
       g.beginPath(); g.moveTo(sx, sy + sr); g.lineTo(ox, obsY - 16); g.stroke(); g.setLineDash([]);
       drawTelescope(g, ox, obsY, flash);
       g.fillStyle = MUTED; g.font = `500 10.5px ${FONT}`; g.textAlign = 'center';
-      g.fillText('ESO VLT · ESPRESSO', ox, obsY + 30);
+      g.fillText('ESPRESSO at the ESO VLT', ox, obsY + 30);
       g.fillStyle = FAINT; g.font = `500 9.5px ${FONT}`;
-      g.fillText('orbit seen almost edge-on · wobble exaggerated', ox, oy - rOrb * 0.42 - 14);
+      g.fillText('orbit seen almost edge-on, wobble exaggerated', ox, oy - rOrb * 0.42 - 14);
       g.restore();
 
       // ── (b) spectrum recorded by the spectrograph ──────────────────────────
@@ -195,7 +195,7 @@ export function RvOrbitFigure({ demo, reducedMotion }: { demo: OrbitDemo; reduce
       g.fillStyle = MUTED; g.font = `500 10.5px ${FONT}`;
       g.fillText(small ? 'ESPRESSO spectrum (shifts ×10⁸)' : 'ESPRESSO spectrum of the star (line shifts exaggerated ~10⁸×)', specX, specY - 27);
       g.fillStyle = FAINT; g.font = `500 9.5px ${FONT}`;
-      g.fillText(`real Δλ/λ = v/c ≈ ${(K / 2.998e8).toExponential(1)} — measured from thousands of lines at once`, specX, specY + specH + 15);
+      g.fillText(`real Δλ/λ = v/c ≈ ${(K / 2.998e8).toExponential(1)}, measured from thousands of lines at once`, specX, specY + specH + 15);
       g.restore();
 
       // ── (c) the campaign: phase-folded measurements and the live fit ───────

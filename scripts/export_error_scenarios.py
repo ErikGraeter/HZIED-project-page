@@ -22,6 +22,7 @@ and src/pipeline.py:
     sR_cons     per-planet radius model 'conservative' (EOL noise, G(k,b), σ_R★/R★ = 2 %)
     sS_req      σ_S/S 'requirements'        (2 % R★, 1.5 % T_eff, 10 % M★ for every star)
     sS_pic      σ_S/S 'stellar_parameters'  (per-star PIC errors, independent)
+    sS_lum      σ_S/S 'luminosity'          (Gaia distance, G, A_G, BC_G, 2 % floor; M★ via a)
     sM_rvopt    σ_M/M RV model 'optimistic'  (σ_RV = 0.5 m/s, N_RV = 1000)
     sM_rvpess   σ_M/M RV model 'pessimistic' (σ_RV = 1 m/s,   N_RV = 100)
 Constant fractions (σ_R/R = 3 %, σ_S/S = 5 %, σ_M/M = 10 %) are applied in the browser.
@@ -82,7 +83,7 @@ def main():
     )
 
     cols = {k: [] for k in ['sample', 'S_abs', 'R', 'R_orig', 'M', 'P', 'M_st', 'steam',
-                            'sR_sample', 'sR_opt', 'sR_nom', 'sR_cons', 'sS_req', 'sS_pic',
+                            'sR_sample', 'sR_opt', 'sR_nom', 'sR_cons', 'sS_req', 'sS_pic', 'sS_lum',
                             'sM_rvopt', 'sM_rvpess']}
     counts = {}
     for s in SAMPLES:
@@ -99,7 +100,7 @@ def main():
               for m in ('optimistic', 'nominal', 'conservative')}
         keep = np.all([np.isfinite(v) for v in sr.values()], axis=0)   # N_tr = 0 → σ_R = ∞
         ss = {m: assign_instellation_uncertainty(df, m, MISSION_YR)['sigma_S_frac'].values
-              for m in ('requirements', 'stellar_parameters')}
+              for m in ('requirements', 'stellar_parameters', 'luminosity')}
         sm = {m: pl._rv_sigma_M_frac(df, **pl.RV_SIGMA_M_MODELS[m]) for m in ('optimistic', 'pessimistic')}
         k = keep
         cols['sample'] += [s] * int(k.sum())
@@ -116,6 +117,7 @@ def main():
         cols['sR_cons'] += _round(sr['conservative'][k], 4)
         cols['sS_req']  += _round(ss['requirements'][k], 4)
         cols['sS_pic']  += _round(ss['stellar_parameters'][k], 4)
+        cols['sS_lum']  += _round(ss['luminosity'][k], 4)
         cols['sM_rvopt']  += _round(sm['optimistic'][k], 4)
         cols['sM_rvpess'] += _round(sm['pessimistic'][k], 4)
         counts[s]['removed_no_transit'] = int((~k).sum())

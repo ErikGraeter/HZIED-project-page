@@ -160,10 +160,10 @@ function RvSectionInner({ rv, reducedMotion }: { rv: RvBlock; reducedMotion: boo
   return (
     <section className="section rv-section" aria-labelledby="rv">
       <div className="section-head">
-        <div className="section-num">04 · RV follow-up</div>
+        <div className="section-num">04 RV follow-up</div>
         <div>
           <h2 id="rv">Weighing PLATO's planets</h2>
-          <p className="lede">PLATO measures how large a planet is. Its bulk density — and with it the HZIED in density space — also needs its mass, which only ground-based radial-velocity follow-up can provide.</p>
+          <p className="lede">PLATO measures how large a planet is. Its bulk density, and with it the HZIED in density space, also needs the mass, which only ground-based radial-velocity follow-up can provide.</p>
         </div>
       </div>
       <ol className="story-rail" aria-label="Story of this section">
@@ -173,18 +173,18 @@ function RvSectionInner({ rv, reducedMotion }: { rv: RvBlock; reducedMotion: boo
       {/* ── Part 1: the RV measurement ─────────────────────────────────── */}
       <div className="rv-grid">
         <figure className="figure card rv-anim-card">
-          <h4>A planet tugs on its star — ESPRESSO measures the star's motion</h4>
+          <h4>ESPRESSO measures how the planet moves its star</h4>
           <p className="card-sub">A P5 planet observed with ESPRESSO at ESO's VLT. Each exposure adds one velocity point; the fit and the planet mass tighten as points accumulate.</p>
           <div className="seg rv-example" role="group" aria-label="Example planet">
             <button aria-pressed={exampleOf === 'typical'} onClick={() => setDemoPl(examples.typical)}>Typical P5 planet (median K)</button>
             <button aria-pressed={exampleOf === 'strongest'} onClick={() => setDemoPl(examples.strongest)}>Strongest P5 signal</button>
           </div>
           <RvOrbitFigure demo={demo} reducedMotion={reducedMotion} />
-          <figcaption>One simulated campaign of N_RV epochs at random times. Each point is the true velocity plus Gaussian noise of σ_RV; the amplitude is fitted with the orbital phase fixed by the transits, so σ_K → √(2/N_RV) σ_RV. When K is smaller than σ_RV, a single point says little — only many epochs pin down the mass.</figcaption>
+          <figcaption>One simulated campaign of N_RV epochs at random times. Each point is the true velocity plus Gaussian noise of σ_RV; the amplitude is fitted with the orbital phase fixed by the transits, so σ_K → √(2/N_RV) σ_RV. When K is smaller than σ_RV, a single point says little, and only many epochs pin down the mass.</figcaption>
         </figure>
         <div className="rv-side">
           <div className="prose">
-            <p><strong>Radius from PLATO.</strong> A transit dims the star by ΔF/F ≈ (R_p/R⋆)², so photometry gives the radius — for P5 stars to about {Math.round(rv.sigma_R * 100)} %.</p>
+            <p><strong>Radius from PLATO.</strong> A transit dims the star by ΔF/F ≈ (R_p/R⋆)², so photometry gives the radius, for P5 stars to about {Math.round(rv.sigma_R * 100)} %.</p>
             <p><strong>Mass from RV.</strong> Planet and star orbit their common centre of mass. The star's line-of-sight velocity shifts its spectral lines (Doppler effect). A stabilized spectrograph such as <strong>ESPRESSO</strong> on the VLT measures that velocity from thousands of lines at once. For a transiting planet (sin i ≈ 1) the semi-amplitude gives the mass:</p>
             <p className="formula">K = 0.0895 m s⁻¹ · (M_p/M⊕) · (P/1 yr)<sup>−1/3</sup> · (M⋆/M☉)<sup>−2/3</sup> / √(1−e²)</p>
             <p className="formula">σ_M/M ≈ σ_K/K, &nbsp; σ_K ≈ √(2/N_RV) · σ_RV</p>
@@ -206,14 +206,14 @@ function RvSectionInner({ rv, reducedMotion }: { rv: RvBlock; reducedMotion: boo
 
       {/* ── Parts 2–4: normalized density and the required sample size ── */}
       <div className="rv-head2">
-        <h3>From masses to the HZIED: how many P5 planets are needed?</h3>
+        <h3>How many P5 planets does the density test need?</h3>
         <p>Each planet's measured density is divided by the density of a rock-only planet at the closest point of a rocky mass–radius relation. By default this is the pure-rock (MgSiO₃) relation of Zeng et al. (2016) on which the simulated planets are built, so a bare rocky planet has ρ_norm ≈ 1. The <em>normalized density</em> removes the self-compression trend; a steam envelope pushes it below 1. With measured masses and radii, the projection itself is uncertain, so the uncertainties below come from Monte Carlo draws that re-project every measured planet.</p>
       </div>
 
       <div className="rv-controls" role="group" aria-label="RV follow-up scenario">
         <div className="seg" role="group" aria-label="Scenario shown in the density plot">
-          <button aria-pressed={scenario === 'optimistic'} onClick={() => setScenario('optimistic')}><i className="lg-dot" style={{ background: SCEN_COLORS.optimistic }} /> Optimistic · σ_M/M = {pct(params.optFrac)}</button>
-          <button aria-pressed={scenario === 'pessimistic'} onClick={() => setScenario('pessimistic')}><i className="lg-dot" style={{ background: SCEN_COLORS.pessimistic }} /> Pessimistic · RV-based</button>
+          <button aria-pressed={scenario === 'optimistic'} onClick={() => setScenario('optimistic')}><i className="lg-dot" style={{ background: SCEN_COLORS.optimistic }} /> Optimistic, σ_M/M = {pct(params.optFrac)}</button>
+          <button aria-pressed={scenario === 'pessimistic'} onClick={() => setScenario('pessimistic')}><i className="lg-dot" style={{ background: SCEN_COLORS.pessimistic }} /> Pessimistic, RV-based</button>
         </div>
         <div className="rv-sliders compact">
           <Slider label="Opt. σ_M/M" unit="%" min={2} max={40} step={1} value={Math.round(params.optFrac * 100)} onChange={(v) => set({ optFrac: v / 100 })} />
@@ -225,7 +225,7 @@ function RvSectionInner({ rv, reducedMotion }: { rv: RvBlock; reducedMotion: boo
         <label className="field ref-field">
           <span>Rocky reference</span>
           <select className="select" value={params.comp} onChange={(e) => set({ comp: e.target.value })} aria-label="Rocky reference relation">
-            {Object.entries(rv.curves).map(([k, c]) => <option key={k} value={k}>{c.label}{k === rv.reference_default ? ' — simulated planets' : ''}</option>)}
+            {Object.entries(rv.curves).map(([k, c]) => <option key={k} value={k}>{c.label}{k === rv.reference_default ? ' (simulated planets)' : ''}</option>)}
           </select>
         </label>
         <button className="btn" onClick={() => { setParams(defaults); setNShow(primary.length); }}>Reset</button>
@@ -245,8 +245,8 @@ function RvSectionInner({ rv, reducedMotion }: { rv: RvBlock; reducedMotion: boo
             <DensityFigure rv={rv} comp={params.comp} primary={primary} shown={shown} obs={view.obs} sd={spread.sd} sigmaM={spread.sigmaM}
               welch={step >= 4 ? view.welch : null} step={step} reducedMotion={reducedMotion} />
             <div className="chart-legend" style={{ marginTop: 8 }}>
-              <span><i className="lg-dot" style={{ background: '#E86A30' }} />hot · steam</span>
-              <span><i className="lg-ring" />hot · no steam</span>
+              <span><i className="lg-dot" style={{ background: '#E86A30' }} />hot, with steam</span>
+              <span><i className="lg-ring" />hot, no steam</span>
               <span><i className="lg-dot" style={{ background: '#2F9AD0' }} />cold</span>
               <span><i className="lg-ring" style={{ borderColor: '#9AA3B2', background: 'transparent' }} />forecast planets (other P5 realizations)</span>
             </div>
@@ -287,7 +287,7 @@ function RvSectionInner({ rv, reducedMotion }: { rv: RvBlock; reducedMotion: boo
         </div>
       </div>
       <div className="prose rv-conclusion">
-        <p>{conclusion(curves.progress, n3, n2, primary.length, maxRealization, sigmaStats, o79, p79)}{noiseFree ? ` Without measurement errors the same ${primary.length} planets would show the step at ${noiseFree.sigma.toFixed(1)}σ — it is the mass precision, not the size of the signal, that limits the test.` : ''}</p>
+        <p>{conclusion(curves.progress, n3, n2, primary.length, maxRealization, sigmaStats, o79, p79)}{noiseFree ? ` Without measurement errors the same ${primary.length} planets would show the step at ${noiseFree.sigma.toFixed(1)}σ, so the mass precision limits the test.` : ''}</p>
         <p className="card-sub">Simulation: {REPS} realizations per point; each draws N planets from {rv.seeds.length} independent Bioverse realizations of the P5 sample ({n} planets in total; 5-yr mission, 0.5–5 M⊕, depth ≥ 60 ppm, σ_R/R = {Math.round(rv.sigma_R * 100)} %), measures M and R with Gaussian errors, drops planets whose measured mass exceeds 5 M⊕, projects every measured planet onto the chosen rocky relation ({rv.curves[params.comp]?.label}) and applies the one-sided Welch test of the pipeline (magma_ocean_ttest). The planet counts depend on the injected fiducial signal (wrr = 0.5 %, f_rgh = 0.8) and on the steam-table model.</p>
       </div>
     </section>
@@ -314,7 +314,7 @@ function conclusion(progress: number, n3: Record<Scenario, number | null>, n2: R
   parts.push(`With ${Math.round(sig.optimistic * 100)} % mass precision, the HZIED reaches a median 3σ in normalized density at about ${o ?? 'more than the pooled'} P5 planets` +
     (o79 ? ` (${o79.q50.toFixed(1)}σ at N = ${nPrim}, the size of the predicted sample; ${Math.round(100 * o79.pDetect3)} % chance of ≥ 3σ)` : '') + '.');
   parts.push(`With the RV-based pessimistic budget (median σ_M/M ≈ ${Math.round(sig.pessimistic * 100)} %), ` +
-    (p ? `about ${p} planets are needed — ${p > nReal ? `far more than one P5 sample provides (≤ ${nReal})` : 'within one P5 sample'}` : 'a 3σ detection is not reached within the simulated pool') +
+    (p ? `about ${p} planets are needed, ${p > nReal ? `far more than one P5 sample provides (≤ ${nReal})` : 'within one P5 sample'}` : 'a 3σ detection is not reached within the simulated pool') +
     (p79 ? `; at N = ${nPrim} the median is ${p79.q50.toFixed(1)}σ` : '') + '.');
   if (n2.pessimistic) parts.push(`Even 2σ needs ≈ ${n2.pessimistic} planets in that case.`);
   return parts.join(' ');

@@ -11,7 +11,7 @@ export function SystemPanel({ sys, onBack }: { sys: StellarSystem; onBack: () =>
       <p className="map-kicker">Stellar view</p>
       <h2>PIC {sys.pic}</h2>
       <p className="sys-star">
-        {sys.spt} · {Math.round(sys.teff)} K · {sys.mass.toFixed(2)} M☉ · {sys.lum < 0.1 ? sys.lum.toFixed(3) : sys.lum.toFixed(2)} L☉ · {pc(sys.d)} pc
+        {sys.spt}, {Math.round(sys.teff)} K, {sys.mass.toFixed(2)} M☉, {sys.lum < 0.1 ? sys.lum.toFixed(3) : sys.lum.toFixed(2)} L☉, {pc(sys.d)} pc
       </p>
       <p className="sys-intro">
         The camera sits inside the sample at this star's catalogue position. Every other point is a star of the chosen samples where
@@ -23,9 +23,9 @@ export function SystemPanel({ sys, onBack }: { sys: StellarSystem; onBack: () =>
           <li key={p.kind}>
             <i className="sw" style={{ background: KIND_COLORS[p.kind] }} />
             <b>{p.label}</b>
-            <span>S<sub>abs</sub> {p.S_abs} W m⁻² · {fmtAU(p.a)} · {days(p.P)}</span>
+            <span>S<sub>abs</sub> {p.S_abs} W m⁻², {fmtAU(p.a)}, {days(p.P)}</span>
             <span>
-              {p.M.toFixed(1)} M⊕ · R {p.R.toFixed(2)} R⊕
+              {p.M.toFixed(1)} M⊕, R {p.R.toFixed(2)} R⊕
               {p.kind === 'steam' && <> (rock {p.R_orig.toFixed(2)}, +{(100 * (p.R / p.R_orig - 1)).toFixed(0)} %)</>}
             </span>
           </li>

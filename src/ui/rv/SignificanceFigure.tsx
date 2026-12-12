@@ -59,7 +59,7 @@ export function SignificanceFigure(p: Props) {
   return (
     <figure className="figure card sig-card">
       <h4>Detection significance vs. number of P5 planets</h4>
-      <p className="card-sub">One-sided Welch t-test of ρ_norm (cold &gt; hot) at 280 W m⁻², converted to Gaussian σ · median and 16–84 % of {p.opt[0]?.valid ? 'repeated' : ''} survey + noise realizations</p>
+      <p className="card-sub">One-sided Welch t-test of ρ_norm (cold &gt; hot) at 280 W m⁻², converted to Gaussian σ; median and 16–84 % of {p.opt[0]?.valid ? 'repeated' : ''} survey + noise realizations</p>
       <div className="chart-legend">
         <span><i className="lg-line" style={{ borderColor: SCEN_COLORS.optimistic }} />optimistic RV (σ_M/M fixed)</span>
         <span><i className="lg-line" style={{ borderColor: SCEN_COLORS.pessimistic }} />pessimistic RV (σ_K from σ_RV, N_RV)</span>
@@ -73,7 +73,7 @@ export function SignificanceFigure(p: Props) {
           style={{ cursor: 'crosshair', touchAction: 'pan-y' }}>
           {/* forecast region: more planets than one P5 realization provides */}
           <rect x={x(p.maxRealization)} y={m.t} width={Math.max(0, W - m.r - x(p.maxRealization))} height={H - m.b - m.t} fill="rgba(255,255,255,0.025)" />
-          <text className="lbl" x={x(p.maxRealization) + 6} y={m.t + 13} style={{ fontSize: 10.5 }}>{narrow ? 'forecast →' : 'forecast · pooled independent P5 realizations →'}</text>
+          <text className="lbl" x={x(p.maxRealization) + 6} y={m.t + 13} style={{ fontSize: 10.5 }}>{narrow ? 'forecast →' : 'forecast from pooled independent P5 realizations →'}</text>
           <g className="grid">{y.ticks(6).map((t) => <line key={t} x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} />)}</g>
           {[2, 3].map((s) => (
             <g key={s}>
@@ -133,4 +133,4 @@ export function SignificanceFigure(p: Props) {
   );
 }
 
-const fmtS = (c: CurvePoint) => (Number.isFinite(c.q50) ? `${c.q50.toFixed(1)}σ · P(≥3σ) ${Math.round(100 * c.pDetect3)}%` : '—');
+const fmtS = (c: CurvePoint) => (Number.isFinite(c.q50) ? `${c.q50.toFixed(1)}σ, P(≥3σ) ${Math.round(100 * c.pDetect3)}%` : '—');

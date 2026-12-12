@@ -188,11 +188,13 @@ the pipeline. Each draw adds Gaussian noise once, as `hzied_utils.add_measuremen
 |---|---|---|---|
 | No errors | 0 | 0 | 0 |
 | Mission goal | 3 % | 5 % | 10 % |
-| Optimistic | per sample (P1 1 %, P2 0.8 %, P4 4 %, P5 3 %) | 5 % | RV, σ_RV = 0.5 m/s, N_RV = 1000 |
-| Pessimistic | per-planet model `conservative` | PIC errors propagated (`stellar_parameters`) | RV, σ_RV = 1 m/s, N_RV = 100 |
+| Optimistic | per-planet model `optimistic` | Gaia luminosity (`luminosity`) | RV, σ_RV = 0.5 m/s, N_RV = 1000 |
+| Pessimistic | per-planet model `conservative` | stellar requirements (`requirements`) | RV, σ_RV = 1 m/s, N_RV = 100 |
 
-Each of σ_R, σ_S and σ_M can also be chosen separately (per-planet radius models `optimistic`,
-`nominal`, `conservative`; σ_S `requirements`). Radius or density space; the Welch t-test at
+The presets are the three scenarios of the manuscript (`publication/figures/results/README.md`).
+
+Each of σ_R, σ_S and σ_M can also be chosen separately (radius: earlier flat per-sample values, per-planet
+models `optimistic`, `nominal`, `conservative`; σ_S: flat, `luminosity`, `requirements`, `stellar_parameters`). Radius or density space; the Welch t-test at
 S_thresh (one-sided, as `magma_ocean_ttest`, split at the measured S) can be switched on and off and is
 also run over 300 draws (histogram of the significance). Code: `src/model/errors.ts`,
 `src/ui/errors/ErrorsSection.tsx`.
@@ -200,6 +202,22 @@ also run over 300 draws (histogram of the significance). Code: `src/model/errors
 ```bash
 # in the bioverse-hzied conda environment; reads the repository, writes only src/data/hzied_errors.json
 python scripts/export_error_scenarios.py --repo <path-to-HZIED-repository> [--pop-seed 8]
+```
+
+## Mission duration (`#duration`, section 05)
+
+HZIED significance vs observing time from the Monte Carlo of the manuscript's Results figures
+(`publication/figures/results/hzied_results_simulations.py`: 100 surveys per point, P1 + P2 + P4 + P5,
+one field 1–10 yr and three fields × 2 yr, three uncertainty scenarios). The section shows Z₉₀ (the
+significance reached in 90 % of the surveys, with the 16–84 % bootstrap band, computed with the
+manuscript's own `results_common.summarize_significance`) or the detection power at p < 0.05, 3σ or 5σ,
+for the radius and the density test. A year slider/click on the chart gives planet counts, Z₉₀, power and
+the first year with ≥ 90 % power. The prose numbers are computed from the data. Marked *preliminary*.
+Code: `src/model/duration.ts`, `src/ui/duration/DurationSection.tsx`.
+
+```bash
+# in the bioverse-hzied conda environment; reads the publication data, writes only src/data/hzied_duration.json
+python scripts/export_mission_duration.py --publication <path-to-publication-folder>
 ```
 
 ## PLATO stellar samples page (`#samples`)

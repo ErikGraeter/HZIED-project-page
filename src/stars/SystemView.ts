@@ -161,7 +161,7 @@ export class SystemView {
     this.glow.material.uniforms.uColor.value.set(...c);
     this.core.material.uniforms.uColor.value.set(...c);
     this.addLabel('star', () => new THREE.Vector3(0, this.starR * 1.25, 0),
-      `PIC ${sys.pic}`, `${sys.spt} · ${Math.round(sys.teff)} K · ${sys.lum < 0.1 ? sys.lum.toFixed(3) : sys.lum.toFixed(2)} L☉`);
+      `PIC ${sys.pic}`, `${sys.spt}, ${Math.round(sys.teff)} K, ${sys.lum < 0.1 ? sys.lum.toFixed(3) : sys.lum.toFixed(2)} L☉`);
 
     // runaway threshold: the inner edge of the habitable zone, with the hot zone inside it shaded
     const rT = sys.aThresh / unit;
@@ -180,7 +180,7 @@ export class SystemView {
     this.threshRing = ring;
     this.scene.add(zone, ring);
     this.addLabel('thresh', () => new THREE.Vector3(-rT * Math.SQRT1_2, 0, rT * Math.SQRT1_2),
-      'Runaway greenhouse threshold', `S_abs = ${sys.S_thresh} W m⁻² · ${fmtAU(sys.aThresh)}`);
+      'Runaway greenhouse threshold', `S_abs = ${sys.S_thresh} W m⁻², ${fmtAU(sys.aThresh)}`);
 
     // planets
     const pIn = sys.planets[0].P;
@@ -204,7 +204,7 @@ export class SystemView {
       const rt = K_PLANET * p.R_orig * (1 + (p.R / p.R_orig - 1) * ENVELOPE_SCALE);
       const radii = p.kind === 'steam' ? `R ${p.R.toFixed(2)} R⊕ (rock ${p.R_orig.toFixed(2)})` : `R ${p.R.toFixed(2)} R⊕`;
       this.addLabel(p.kind, () => group.position.clone().add(new THREE.Vector3(0, rt * 1.35 + 0.08, 0)),
-        p.label, `${p.S_abs} W m⁻² · ${radii}`);
+        p.label, `${p.S_abs} W m⁻², ${radii}`);
     });
   }
 

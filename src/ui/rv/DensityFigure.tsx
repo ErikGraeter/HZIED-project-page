@@ -228,7 +228,7 @@ export function DensityFigure(props: DensityProps) {
         };
         meanLine(m.l, X, p.welch.muHot, C.hotRGB);
         meanLine(X, w - m.r, p.welch.muCold, C.coldRGB);
-        const txt = `Welch t = ${p.welch.t.toFixed(2)} · p = ${fmtP(p.welch.p)} · ${p.welch.sigma.toFixed(1)}σ`;
+        const txt = `Welch t = ${p.welch.t.toFixed(2)}, p = ${fmtP(p.welch.p)}, ${p.welch.sigma.toFixed(1)}σ`;
         g.font = `600 ${small ? 10.5 : 11.5}px ${FONT}`;
         const tw = g.measureText(txt).width + 16;
         g.fillStyle = 'rgba(7,10,18,0.88)';
@@ -298,15 +298,15 @@ export function DensityFigure(props: DensityProps) {
         {ti >= 0 && (
           <>
             <div className="tt-head"><span className="lg-dot" style={{ background: pl.S_abs[ti] > props.rv.S_thresh ? C.hot : C.cold }} />
-              P5 planet{pl.seed[ti] !== props.rv.primary_seed ? ' · forecast' : ''}</div>
+              P5 planet{pl.seed[ti] !== props.rv.primary_seed ? ' (forecast)' : ''}</div>
             <dl>
-              <dt>Mass · radius</dt><dd>{pl.M[ti].toFixed(2)} M⊕ · {pl.R[ti].toFixed(3)} R⊕</dd>
+              <dt>Mass, radius</dt><dd>{pl.M[ti].toFixed(2)} M⊕, {pl.R[ti].toFixed(3)} R⊕</dd>
               <dt>ρ_norm (true)</dt><dd>{base.rhoN[ti].toFixed(3)}</dd>
               {props.obs.has(ti) && <><dt>ρ_norm (measured)</dt><dd>{props.obs.get(ti)!.toFixed(3)} ± {props.sd[ti].toFixed(3)}</dd></>}
               <dt>σ_M / M</dt><dd>{(100 * props.sigmaM[ti]).toFixed(0)} %</dd>
-              <dt>S_abs · P</dt><dd>{Math.round(pl.S_abs[ti])} W m⁻² · {pl.P[ti].toFixed(1)} d</dd>
+              <dt>S_abs, P</dt><dd>{Math.round(pl.S_abs[ti])} W m⁻², {pl.P[ti].toFixed(1)} d</dd>
             </dl>
-            <div className="tt-foot">{pl.S_abs[ti] > props.rv.S_thresh ? (pl.steam[ti] ? 'hot side · steam envelope' : 'hot side · no envelope') : 'cold side'}</div>
+            <div className="tt-foot">{pl.S_abs[ti] > props.rv.S_thresh ? (pl.steam[ti] ? 'hot side, steam envelope' : 'hot side, no envelope') : 'cold side'}</div>
           </>
         )}
       </div>

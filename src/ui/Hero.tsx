@@ -319,7 +319,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       tTrV.textContent = `${R.toFixed(3)} R⊕  (+${(100 * (R / p.R_orig - 1)).toFixed(1)} %)`;
       tRock.textContent = inflated ? 'rocky surface' : 'radius (no envelope)';
       tRockV.textContent = `${p.R_orig.toFixed(3)} R⊕`;
-      if (Math.abs(m.params.envelopeScale - 1) > 1e-3) tTr.textContent = `transit radius · envelope drawn ×${m.params.envelopeScale.toFixed(1)}`;
+      if (Math.abs(m.params.envelopeScale - 1) > 1e-3) tTr.textContent = `transit radius (envelope drawn ×${m.params.envelopeScale.toFixed(1)})`;
       else tTr.textContent = 'transit radius';
     };
 
@@ -335,7 +335,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
           title.setAttribute('x', String((items[0].cx + items[items.length - 1].cx) / 2));
           title.setAttribute('y', String(top - 22));
           title.setAttribute('opacity', String(op));
-          title.textContent = 'cold side · radii to scale';
+          title.textContent = 'cold side, radii to scale';
         } else title.setAttribute('opacity', '0');
         for (let j = 1; j < texts.length; j++) {
           const q = items[j - 1];
@@ -362,10 +362,10 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
         a.setAttribute('x', String(info.cx)); a.setAttribute('y', String(y)); a.setAttribute('opacity', op);
         b.setAttribute('x', String(info.cx)); b.setAttribute('y', String(y + 16)); b.setAttribute('opacity', op);
         if (k === 0) {
-          a.textContent = 'hot side · steam envelope';
+          a.textContent = 'hot side, steam envelope';
           b.textContent = p ? `${p.R_orig.toFixed(2)} → ${p.R.toFixed(2)} R⊕  (+${pct(p).toFixed(1)} %)` : '';
         } else {
-          a.textContent = 'cold side · water condensed';
+          a.textContent = 'cold side, water condensed';
           b.textContent = p ? `${p.R.toFixed(2)} R⊕  (compact)` : '';
         }
       }
@@ -453,7 +453,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       evVerdictRef.current!.textContent = v.label;
       evPipRef.current!.style.background = TONE[v.tone];
       const [q16, q50, q84] = c.sQ;
-      evNRef.current!.textContent = `N = ${c.n} · S_thresh = ${Math.round(q50)} (+${Math.round(q84 - q50)}/−${Math.round(q50 - q16)}) W m⁻²`;
+      evNRef.current!.textContent = `N = ${c.n}, S_thresh = ${Math.round(q50)} (+${Math.round(q84 - q50)}/−${Math.round(q50 - q16)}) W m⁻²`;
       drawSpark(k);
     };
 
@@ -505,41 +505,41 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
         key = `${ph}:${shot ? m.storyboard.shots.indexOf(shot) : -1}`;
         switch (ph) {
           case 'hot':
-            kicker = '01 · Hot side';
-            if (shot?.kind === 'hot-dry') text = 'Not every hot planet inflates. Without a steam envelope (the fraction 1 − f_rgh of the hot side) a planet stays compact — real scatter, not a clean split.';
-            else if (first || !shot) text = `A temperate rocky planet beyond the runaway limit (S_abs > ${S_t} W m⁻²): its oceans evaporate and the steam envelope lifts the transit radius above the rocky surface.`;
+            kicker = '01 Hot side';
+            if (shot?.kind === 'hot-dry') text = 'Not every hot planet inflates. Without a steam envelope (the fraction 1 − f_rgh of the hot side) a planet stays compact, so the two sides overlap in radius.';
+            else if (first || !shot) text = `A temperate rocky planet beyond the runaway limit (S_abs > ${S_t} W m⁻²). Its oceans evaporate, and the steam envelope lifts the transit radius above the rocky surface.`;
             else if (shot && magmaStrength(m.planets[shot.planets[0]], m.params.S_thresh) > 0.7) text = `Strongly irradiated (${Math.round(m.planets[shot.planets[0]].S_abs)} W m⁻²): beneath the steam the surface melts into a magma ocean, glowing through gaps in the clouds.`;
             else text = 'Each inflated planet lands at its transit radius. The short stems show how far the steam envelope lifted it above the rocky radius.';
             break;
           case 'threshold':
-            kicker = '02 · Threshold';
-            text = `Near ${S_t} W m⁻² of absorbed flux the thermal emission of a water-rich atmosphere saturates: the runaway greenhouse limit, the inner edge of the habitable zone.`;
+            kicker = '02 Threshold';
+            text = `Near ${S_t} W m⁻² of absorbed flux the thermal emission of a water-rich atmosphere saturates. This runaway greenhouse limit marks the inner edge of the habitable zone.`;
             break;
           case 'cold': {
-            kicker = '03 · Cold side';
+            kicker = '03 Cold side';
             const lineupShot = m.storyboard.shots.find((x) => x.kind === 'lineup' && scene.t >= x.start && scene.t <= x.end);
             if (lineupShot) key += ':lineup';
             if (lineupShot) {
               const rs = lineupShot.planets.map((p) => m.planets[p].R_orig);
-              text = `Cold planets come in many sizes — here ${Math.min(...rs).toFixed(2)} to ${Math.max(...rs).toFixed(2)} R⊕, drawn to scale. Their radii are set by mass and composition, not by steam.`;
+              text = `Cold planets come in many sizes, here ${Math.min(...rs).toFixed(2)} to ${Math.max(...rs).toFixed(2)} R⊕, drawn to scale. Mass and composition set their radii.`;
             } else {
               text = 'Below the threshold water condenses into oceans and clouds. Small or large, these planets keep their compact rocky radii.';
             }
             break;
           }
           case 'reveal':
-            kicker = '04 · Discontinuity';
-            text = 'Binned mean radii (±1 s.e.) step up across the threshold: individually subtle, collectively a population-level discontinuity — the HZIED.';
+            kicker = '04 Discontinuity';
+            text = 'Binned mean radii (±1 s.e.) step up across the threshold. Each planet shifts only a little, but the mean of the population jumps. This step is the HZIED.';
             break;
           case 'inference':
-            kicker = '05 · Bayesian inference';
+            kicker = '05 Bayesian inference';
             text = scene.select > 0.2
-              ? `Best fit selected: the step lands at S_thresh ≈ ${Math.round(m.fit.best.S)} W m⁻² (injected: ${S_t}).`
-              : `As the survey grows: ${m.fit.draws.length} posterior draws (red) of a step model whose threshold, hot and cold mean radii are all free (H1), against a single mean (H0, grey).`;
+              ? `The best fit places the step at S_thresh ≈ ${Math.round(m.fit.best.S)} W m⁻² (injected: ${S_t}).`
+              : `As the survey grows, ${m.fit.draws.length} posterior draws (red) of a step model with free threshold and free hot and cold mean radii (H1) are compared with a single mean (H0, grey).`;
             key += scene.select > 0.2 ? ':sel' : '';
             break;
           default: {
-            kicker = '06 · The signal';
+            kicker = '06 The signal';
             const v = verdict(m.fit.lnK);
             const [q16, , q84] = m.fit.sQ;
             text = `All ${m.planets.length} planets: ln ΔZ = ${signed(m.fit.lnK, 1)} (${v.label}); best fit S_thresh ≈ ${Math.round(m.fit.best.S)} W m⁻², 68 % interval ${Math.round(q16)}–${Math.round(q84)} W m⁻² (injected ${S_t}).`;
@@ -666,7 +666,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
         </div>
       </div>
       {data.synthetic && (
-        <div className="banner">Pipeline export not found — showing deterministic synthetic demonstration data (not Bioverse output). Run <code>npm run export-data</code>.</div>
+        <div className="banner">Pipeline export not found, showing deterministic synthetic demonstration data (not Bioverse output). Run <code>npm run export-data</code>.</div>
       )}
 
       <div className="stage" ref={stageRef}>
@@ -697,7 +697,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
         <div className="planet-panel" ref={panelRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           role="img" aria-label={fp ? `3D view of ${planetName(fp)}, ${fpHot ? 'hot side' : 'cold side'}` : '3D planet view'}>
           <div className="drag-hint" style={{ opacity: mode === 'explore' || !playing ? 1 : 0 }}>drag to rotate</div>
-          {glError && <div className="banner" style={{ marginTop: 40 }}>WebGL is not available in this browser — the 3D planets cannot be shown.</div>}
+          {glError && <div className="banner" style={{ marginTop: 40 }}>WebGL is not available in this browser, so the 3D planets cannot be shown.</div>}
         </div>
 
         <div className="planet-card" ref={cardRef} style={{ opacity: 0 }}>
@@ -710,8 +710,8 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
               <div className="pc-stage"><span className="stage-dot" ref={cardDotRef} /><span ref={cardStageRef} /></div>
               <dl>
                 <dt>Radius</dt><dd>{fp.steam ? `${fmt(fp.R_orig, 3)} → ${fmt(fp.R, 3)} R⊕ (+${pct(fp).toFixed(1)} %)` : `${fmt(fp.R_orig, 3)} R⊕ (rocky)`}</dd>
-                <dt>Mass · flux</dt><dd>{fmt(fp.M, 2)} M⊕ · {Math.round(fp.S_abs)} W m⁻² ({(fp.S_abs / S_EARTH_ABS).toFixed(2)} S⊕)</dd>
-                <dt>Orbit · host</dt><dd>{fmt(fp.P, 1)} d · {hostLabel(fp)}</dd>
+                <dt>Mass, flux</dt><dd>{fmt(fp.M, 2)} M⊕, {Math.round(fp.S_abs)} W m⁻² ({(fp.S_abs / S_EARTH_ABS).toFixed(2)} S⊕)</dd>
+                <dt>Orbit, host</dt><dd>{fmt(fp.P, 1)} d, {hostLabel(fp)}</dd>
               </dl>
               <div className="pc-actions">
                 {mode === 'explore' ? (
@@ -733,8 +733,8 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
               <p key={narr.key}>{narr.text}</p>
             </div>
             <div className="sample-tag">
-              {m.sample.meta.short} · N = {m.planets.length}<br />
-              wrr {(m.params.wrr * 100).toFixed(m.params.wrr < 0.001 ? 2 : 1)} % · f_rgh {m.params.f_rgh.toFixed(2)}
+              {m.sample.meta.short}, N = {m.planets.length}<br />
+              wrr {(m.params.wrr * 100).toFixed(m.params.wrr < 0.001 ? 2 : 1)} %, f_rgh {m.params.f_rgh.toFixed(2)}
             </div>
           </div>
           <div className="plot-wrap" ref={plotWrapRef}>
@@ -752,8 +752,8 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
                     <dt>Host</dt><dd>{Math.round(tipP.T_eff_st)} K</dd>
                   </dl>
                   <div className="tt-foot">
-                    {tipP.S_abs > m.params.S_thresh ? (tipP.steam ? `steam envelope · +${pct(tipP).toFixed(1)} % radius` : 'hot side · no steam envelope') : 'cold side · water condensed'}
-                    {' · click to view'}
+                    {tipP.S_abs > m.params.S_thresh ? (tipP.steam ? `steam envelope, +${pct(tipP).toFixed(1)} % radius` : 'hot side, no steam envelope') : 'cold side, water condensed'}
+                    {' (click to view)'}
                   </div>
                 </>
               )}
@@ -788,8 +788,8 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
             </div>
           </div>
           <div className="legend" aria-label="Legend">
-            <span><i className="lg-dot" style={{ background: COLORS.hot }} />hot · steam</span>
-            <span><i className="lg-ring" />hot · no steam</span>
+            <span><i className="lg-dot" style={{ background: COLORS.hot }} />hot, with steam</span>
+            <span><i className="lg-ring" />hot, no steam</span>
             <span><i className="lg-dot" style={{ background: COLORS.cold }} />cold</span>
             <span><i className="lg-dash" />H0</span>
             <span><i className="lg-line" style={{ borderColor: COLORS.draw, borderTopWidth: 1 }} />H1 draws</span>
