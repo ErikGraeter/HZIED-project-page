@@ -158,11 +158,14 @@ button { font: inherit; color: inherit; }
 .evidence .ev-verdict { font-size: 12.5px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
 .evidence .ev-n { font-family: var(--mono); font-size: 10px; color: var(--muted); }
 .ev-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--h0); flex: none; }
-.ev-right canvas { width: 100%; height: 46px; display: block; }
-.evidence .ev-foot { font-family: var(--mono); font-size: 9.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.ev-means { justify-self: end; border-collapse: collapse; font-size: 11.5px; color: var(--ink-2); }
+.ev-means th { font-weight: 400; color: var(--muted); text-align: right; padding: 0 0 2px 14px; }
+.ev-means td { font-family: var(--mono); font-size: 11px; text-align: right; padding: 1px 0 1px 14px; white-space: nowrap; }
+.ev-means th:first-child, .ev-means td:first-child { font-family: var(--sans); text-align: left; padding-left: 0; }
 .pair-captions .pc-a { font-family: var(--sans); font-size: 12px; fill: var(--ink-2); }
 @media (max-width: 560px) {
   .evidence { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ev-means { justify-self: start; }
   .tally { gap: 2px 16px; }
 }
 
@@ -601,6 +604,8 @@ table.prov td { color: var(--ink-2); }
 .dur-year strong { color: var(--ink); font-weight: 600; }
 .dur-year input[type='range'] { width: 100%; accent-color: var(--warm-white); height: 30px; }
 .dur-readout { margin-top: 22px; }
+.thr-plot { position: relative; height: clamp(340px, 42vw, 480px); }
+.thr-plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dur-readout td .lg-dot { vertical-align: middle; margin-right: 4px; }
 .dur-cols { margin-top: 34px; }
 .dur-def td:not(:first-child) { font-size: 12px; }

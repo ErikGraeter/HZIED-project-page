@@ -66,7 +66,7 @@ SIGMA_R = {'generic': 0.02, 'P4': 0.04, 'P5': 0.03}
 # Each entry: one or more pipeline samples (concatenated, each with its own
 # seeded inflation draws, as in a multi-sample run) and the observable cuts.
 SAMPLES = [
-    dict(key='artificial', label='Artificial population', short='Artificial',
+    dict(key='artificial', label='Generic stellar sample', short='Generic stellar sample',
          description=('Simulated planets around nearby stars from the Gaia Catalogue of '
                       'Nearby Stars with Bergsten+2022 occurrence rates, the setup of '
                       'Schlecker et al. (2024). 0.5–5 M⊕, transit depth ≥ 80 ppm.'),

@@ -5,8 +5,7 @@
 import type { HziedData, ModelParams } from '../model/types';
 import type { ModelState } from '../model/compute';
 import { defaultParams } from '../model/compute';
-import { signed } from './format';
-import { verdict } from '../model/evidence';
+import { fmtSigma } from './format';
 
 interface Props {
   open: boolean;
@@ -23,7 +22,6 @@ export function SciencePanel({ open, data, model, params, setParams }: Props) {
   const nMax = model.nObservable;
   const N = Math.min(params.N, nMax);
   const grid = data.provenance.wrr_grid;
-  const v = verdict(model.fit.lnK);
   const nHot = model.planets.filter((p) => p.S_abs > params.S_thresh).length;
   const nInfl = model.planets.filter((p) => p.S_abs > params.S_thresh && p.steam).length;
 
@@ -42,7 +40,7 @@ export function SciencePanel({ open, data, model, params, setParams }: Props) {
           <label htmlFor="f-sth">Runaway greenhouse threshold <b>{Math.round(params.S_thresh)} W m⁻²</b></label>
           <input id="f-sth" type="range" min={150} max={600} step={5} value={params.S_thresh} tabIndex={open ? 0 : -1}
             onChange={(e) => set({ S_thresh: Number(e.target.value) })} />
-          <div className="hint">Injected S_thresh: which planets can host a steam envelope, and where H1 places the step.</div>
+          <div className="hint">Injected S_thresh: which planets can host a steam envelope, and where the t-test splits the sample.</div>
         </div>
         <div className="field">
           <label htmlFor="f-wrr">Water-to-rock ratio <b>{wrrLabel(params.wrr)}</b></label>
@@ -76,7 +74,7 @@ export function SciencePanel({ open, data, model, params, setParams }: Props) {
       <div className="science-foot">
         <span>
           {model.planets.length} planets, {nHot} hot ({nInfl} with steam envelope), {model.planets.length - nHot} cold;
-          toy ln ΔZ = {signed(model.fit.lnK, 1)} ({v.label}), best-fit S_thresh ≈ {Math.round(model.fit.best.S)} W m⁻²
+          t-test: {model.test ? fmtSigma(model.test.sigma) : 'fewer than three planets on one side'}
         </span>
         <button className="btn" tabIndex={open ? 0 : -1} onClick={() => setParams({ ...defaultParams(data), sample: params.sample })}>Reset to fiducial</button>
       </div>

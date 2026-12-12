@@ -2,9 +2,10 @@ import type { HziedData } from '../model/types';
 import { defaultParams, type ModelState } from '../model/compute';
 import { inflationFactor } from '../model/inflation';
 import { InflationCurves, OlrSchematic, RadiusDistributions } from './Charts';
-import { signed } from './format';
+import { fmtSigma, signed } from './format';
 import { RvSection } from './rv/RvSection';
 import { ErrorsSection } from './errors/ErrorsSection';
+import { ThresholdSection } from './threshold/ThresholdSection';
 import { DurationSection } from './duration/DurationSection';
 import { loadDuration, loadErrors } from '../data';
 
@@ -68,11 +69,11 @@ export function Sections({ data, model, reducedMotion }: Props) {
           <div className="prose">
             <p>Rocky planets of 0.5–5 M⊕ span roughly 0.8–1.7 R⊕ because their masses differ. At the fiducial water content a steam envelope adds only about 0.05–0.15 R⊕, so an inflated planet hides inside this spread. The <strong>distribution</strong> does change. On the hot side of the threshold a fraction <em>f</em><sub>rgh</sub> of the planets is lifted, so the mean radius jumps where the absorbed flux crosses the runaway limit.</p>
             <p>In the population shown above ({model.sample.meta.label}, {model.planets.length} planets), the hot-side mean rocky radius is <strong>{dRock.toFixed(3)} R⊕</strong>; with steam envelopes the same planets average <strong>{dTr.toFixed(3)} R⊕</strong>. The {cold} cold-side planets keep their rocky radii. Plotted against absorbed flux, this produces the step that Schlecker et al. (2024) called the <strong>Habitable Zone Inner Edge Discontinuity</strong>.</p>
-            <p>Not every hot planet inflates, since some formed dry or lost their water early. The step also competes with selection effects and with any intrinsic radius–flux trend of the population. The HZIED is therefore tested statistically. Given the data, a model with a step at the threshold has to fit better than a model without one.</p>
+            <p>Not every hot planet inflates, since some formed dry or lost their water early. The step also competes with selection effects and with any intrinsic radius–flux trend of the population. The HZIED is therefore tested statistically. A one-sided Welch t-test checks whether the mean radius is larger on the hot side of the threshold. Where the step lies can be fitted as well, as shown in the <a href="#threshold">threshold fit</a>.</p>
             <div className="stat-row">
               <div className="stat"><div className="k">Hot planets with steam</div><div className="v">{hot.filter((p) => p.steam).length}<small>/ {hot.length}</small></div></div>
               <div className="stat"><div className="k">Mean radius shift (hot)</div><div className="v">{signed(dTr - dRock, 3)}<small>R⊕</small></div></div>
-              <div className="stat"><div className="k">Toy ln ΔZ</div><div className="v">{signed(model.fit.lnK, 1)}</div></div>
+              <div className="stat"><div className="k">t-test at S_thresh</div><div className="v">{model.test ? fmtSigma(model.test.sigma) : '–'}</div></div>
             </div>
           </div>
         </div>
@@ -112,9 +113,12 @@ export function Sections({ data, model, reducedMotion }: Props) {
       {/* ── 5. Mission duration ──────────────────────────────────────────── */}
       {durationData && <DurationSection data={durationData} />}
 
-      {/* ── 6. Methods ───────────────────────────────────────────────────── */}
+      {/* ── 6. Bayesian fit of the threshold position ────────────────────── */}
+      <ThresholdSection model={model} />
+
+      {/* ── 7. Methods ───────────────────────────────────────────────────── */}
       <section className="section" aria-labelledby="methods">
-        <SectionHead num="06 Methods" id="methods" title="Research & methodology"
+        <SectionHead num="07 Methods" id="methods" title="Research & methodology"
           lede="The simulation of the manuscript in the order it runs: real PLATO stars, Bioverse planets, steam inflation, PLATO's detection criteria, per-planet measurement errors, and two statistical tests repeated over many surveys." />
         <div className="pipeline six">
           <div className="pipe-step"><div className="n">01 STARS</div><h4>PLATO targets</h4><p>Samples P1, P2, P4 and P5 of the PLATO Input Catalogue (v2.2.0.1) in the first field, LOPS2. FGK hosts 3850–6550 K and ≤ 1.5 M☉, M dwarfs 2300–4200 K, all ≤ 2.15 R☉; L★ from R★ and T_eff.</p></div>
@@ -127,8 +131,8 @@ export function Sections({ data, model, reducedMotion }: Props) {
         <div className="cols" style={{ marginTop: 26 }}>
           <div className="prose">
             <h3>What is real on this page</h3>
-            <p>All planets are Bioverse output. Python exporters run the pipeline's own functions and write the results to the website. Two configurations are in use. The <strong>measurement-error figure</strong> (section 03) and the <strong>mission-duration figure</strong> (section 05) use the setup of the manuscript; the mission-duration curves are the manuscript's own Monte Carlo. The <strong>hero and section 02</strong> show an earlier export (exported {prov.export_date}: Dorn & Lichtenberg 2021 correction, depth ≥ {prov.observable_cuts.depth_min_ppm} ppm, f_rgh = {fid.f_rgh}) so that their controls can re-run the inflation live; a unit test checks the browser port against the pipeline (identical planet sets, radii agree to better than 2 × 10⁻⁵).</p>
-            <p>The Bayesian comparison on this page is a <strong>toy model</strong>, computed live from the planets you see: H0 has one mean radius; H1 is a step in mean radius at a free threshold, with S_thresh ~ U(10, 1000) W m⁻² as in the pipeline's H1, uniform priors on both means and a log-uniform intrinsic scatter. The evidence is integrated exactly and the 50 red lines are draws from this posterior, as in the thesis Fig. 5. It is not the thesis inference, which fits the Schlecker et al. (2024) step model with nested sampling.</p>
+            <p>All planets are Bioverse output. Python exporters run the pipeline's own functions and write the results to the website. Two configurations are in use. The <strong>measurement-error figure</strong> (section 03) and the <strong>mission-duration figure</strong> (section 05) use the setup of the manuscript; the mission-duration curves are the manuscript's own Monte Carlo. The <strong>hero and sections 02 and 06</strong> show an earlier export (exported {prov.export_date}: Dorn & Lichtenberg 2021 correction, depth ≥ {prov.observable_cuts.depth_min_ppm} ppm, f_rgh = {fid.f_rgh}) so that their controls can re-run the inflation live; a unit test checks the browser port against the pipeline (identical planet sets, radii agree to better than 2 × 10⁻⁵).</p>
+            <p>The Bayesian threshold fit (section 06) is a <strong>toy model</strong>, computed live from the planets you see: H0 has one mean radius; H1 is a step in mean radius at a free threshold, with S_thresh ~ U(10, 1000) W m⁻² as in the pipeline's H1, uniform priors on both means and a log-uniform intrinsic scatter. The evidence is integrated exactly and the 50 red lines are draws from this posterior, as in the thesis Fig. 5. It is not the thesis inference, which fits the Schlecker et al. (2024) step model with nested sampling.</p>
           </div>
           <div className="table-scroll">
             <table className="prov">
@@ -137,7 +141,8 @@ export function Sections({ data, model, reducedMotion }: Props) {
                 <tr><td>Planet masses, rocky radii, absorbed flux, host stars</td><td><span className="tag real">model output</span> Bioverse populations ({data.samples.map((s) => s.meta.raw_parquet).join(', ')})</td></tr>
                 <tr><td>Steam-inflated transit radii, inflated subset</td><td><span className="tag real">model output</span> pipeline inflation model and its seeded draws, verified in the browser port</td></tr>
                 <tr><td>Survey arrival order, N subsample, radius noise</td><td><span className="tag toy">illustrative</span> seeded in the browser (seed {fid.seed})</td></tr>
-                <tr><td>ln ΔZ, posterior draws, best fit, verdicts</td><td><span className="tag toy">toy model</span> computed live; not thesis results</td></tr>
+                <tr><td>Welch t-test in the hero and section 02</td><td><span className="tag real">model output</span> computed live from the radii shown, without measurement errors unless the radius noise is switched on</td></tr>
+                <tr><td>ln ΔZ, posterior draws, best fit (section 06)</td><td><span className="tag toy">toy model</span> computed live; not thesis results</td></tr>
                 <tr><td>Measurement-error draws and their t-tests (section 03)</td><td><span className="tag real">model output</span> one PLATO population with the pipeline's per-planet σ_R, σ_S, σ_M; noise drawn in the browser</td></tr>
                 <tr><td>Z₉₀ and detection power vs observing time (section 05)</td><td><span className="tag real">model output</span> manuscript Monte Carlo, 100 surveys per point; <span className="tag toy">preliminary</span></td></tr>
                 <tr><td>3D terrain, oceans, clouds, colours</td><td><span className="tag vis">visual</span> procedural; planets drawn to scale; the steam envelope is drawn ×{fid.envelope ?? 3} thicker by default (labelled), the plot shows model radii</td></tr>
@@ -150,7 +155,7 @@ export function Sections({ data, model, reducedMotion }: Props) {
 
       {/* ── References ───────────────────────────────────────────────────── */}
       <section className="section" aria-labelledby="refs">
-        <SectionHead num="07 References" id="refs" title="References" lede="Key papers behind the model and the test." />
+        <SectionHead num="08 References" id="refs" title="References" lede="Key papers behind the model and the test." />
         <ul className="refs">
           <li className="key"><span className="au">Schlecker, M., Apai, D., Lichtenberg, T., et al. 2024</span>, <span className="ti">Bioverse: The Habitable Zone Inner Edge Discontinuity as an Imprint of Runaway Greenhouse Climates on Exoplanet Demographics</span>, PSJ 5, 3. <a href="https://doi.org/10.3847/PSJ/ad0d10">doi</a></li>
           <li className="key"><span className="au">Turbet, M., Ehrenreich, D., Lovis, C., Bolmont, E., Fauchez, T. 2019</span>, <span className="ti">The runaway greenhouse radius inflation effect</span>, A&A 628, A12. <a href="https://doi.org/10.1051/0004-6361/201935585">doi</a></li>

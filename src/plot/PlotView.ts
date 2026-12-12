@@ -40,6 +40,8 @@ export interface PlotData {
   seq: StepFit[];
   /** Fixed-threshold comparison (the descriptive step of the reveal). */
   final: Comparison;
+  /** t-test significance label at the step (hero only). */
+  testLabel?: string;
   bins: Bin[];
 }
 
@@ -326,7 +328,7 @@ export class PlotView {
 
     // ── binned means and the step ──────────────────────────────────────────
     if (sc.bins > 0) this.drawBins(d.bins, sc.bins, 1 - 0.75 * sc.models);
-    if (sc.step > 0 && thrIn) this.drawStep(d.final, sc.step, xThr);
+    if (sc.step > 0 && thrIn) this.drawStep(d.final, sc.step, xThr, d.testLabel, sc.test);
 
     // ── featured planet in progress: ghost marker tracking its radius ──────
     if (sc.ghost && sc.ghost.alpha > 0) {
@@ -435,7 +437,7 @@ export class PlotView {
     g.restore();
   }
 
-  private drawStep(c: Comparison, prog: number, xThr: number): void {
+  private drawStep(c: Comparison, prog: number, xThr: number, testLabel: string | undefined, test: number): void {
     if (!Number.isFinite(c.muHot) || !Number.isFinite(c.muCold)) return;
     const g = this.ctx;
     const [x0, x1] = this.x.range();
@@ -463,10 +465,23 @@ export class PlotView {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     const ym = (yH + yC) / 2;
+    // backdrop: the labels lie over the points
+    const lblW = this.w < 520 ? 128 : 142;
+    g.fillStyle = 'rgba(7,10,18,0.88)';
+    g.fillRect(bx + 4, ym - 18, lblW, 36);
+    g.fillStyle = COLORS.ink;
     g.fillText(`ΔR̄ = ${dR >= 0 ? '+' : '−'}${Math.abs(dR).toFixed(3)} R⊕`, bx + 8, ym - 8);
     g.fillStyle = COLORS.muted;
     g.font = `500 ${this.w < 520 ? 9.5 : 10.5}px ${FONT}`;
     g.fillText(`hot ${c.muHot.toFixed(3)}, cold ${c.muCold.toFixed(3)}`, bx + 8, ym + 8);
+    if (testLabel && test > 0) {
+      g.globalAlpha = prog * test;
+      g.font = `600 ${this.w < 520 ? 13 : 16}px ${FONT}`;
+      g.fillStyle = 'rgba(7,10,18,0.88)';
+      g.fillRect(bx + 4, ym + 18, lblW, 26);
+      g.fillStyle = COLORS.ink;
+      g.fillText(testLabel, bx + 8, ym + 30);
+    }
     g.restore();
   }
 
