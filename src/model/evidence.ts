@@ -318,25 +318,3 @@ export function verdict(lnK: number): { label: string; tone: 'h0' | 'none' | 'we
   if (lnK < LNK_LEVELS.decisive) return { label: 'strong evidence for H1', tone: 'strong' };
   return { label: 'decisive evidence for H1', tone: 'decisive' };
 }
-
-/** Equal-count bins in absorbed flux, never straddling the threshold. */
-export interface Bin { sLo: number; sHi: number; sMid: number; mean: number; se: number; n: number; hot: boolean }
-
-export function binnedMeans(planets: PlanetLike[], S_thresh: number, targetPerBin: number): Bin[] {
-  const bins: Bin[] = [];
-  for (const hot of [true, false]) {
-    const side = planets.filter((p) => (p.S_abs > S_thresh) === hot).sort((a, b) => b.S_abs - a.S_abs);
-    if (side.length < 2) continue;
-    const k = Math.max(1, Math.round(side.length / targetPerBin));
-    for (let b = 0; b < k; b++) {
-      const chunk = side.slice(Math.floor((b * side.length) / k), Math.floor(((b + 1) * side.length) / k));
-      if (chunk.length < 2) continue;
-      const m = chunk.reduce((s, p) => s + p.R_obs, 0) / chunk.length;
-      const v = chunk.reduce((s, p) => s + (p.R_obs - m) ** 2, 0) / (chunk.length - 1);
-      const sHi = chunk[0].S_abs;
-      const sLo = chunk[chunk.length - 1].S_abs;
-      bins.push({ sLo, sHi, sMid: Math.sqrt(sLo * sHi), mean: m, se: Math.sqrt(v / chunk.length), n: chunk.length, hot });
-    }
-  }
-  return bins.sort((a, b) => b.sMid - a.sMid);
-}

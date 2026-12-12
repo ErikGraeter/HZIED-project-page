@@ -5,11 +5,11 @@
 // y: planet radius (R⊕)
 //
 // The static layer (grid, ticks, axis titles) is cached; points, threshold,
-// binned means and model fits are drawn every frame from the SceneState.
+// mean lines and model fits are drawn every frame from the SceneState.
 
 import { scaleLinear, scaleLog } from 'd3-scale';
 import type { Planet } from '../model/types';
-import { fitAt, type Bin, type Comparison, type StepDraw, type StepFit } from '../model/evidence';
+import { fitAt, type Comparison, type StepDraw, type StepFit } from '../model/evidence';
 import type { SceneState, Storyboard } from '../timeline/storyboard';
 import { clamp01, smooth } from '../timeline/storyboard';
 
@@ -42,7 +42,6 @@ export interface PlotData {
   final: Comparison;
   /** t-test significance label at the step (hero only). */
   testLabel?: string;
-  bins: Bin[];
 }
 
 export interface PlotFrame {
@@ -326,9 +325,8 @@ export class PlotView {
     // ── threshold ──────────────────────────────────────────────────────────
     if (sc.threshold > 0 && thrIn) this.drawThreshold(xThr, sc.threshold, sc.thresholdAlpha, d.S_thresh);
 
-    // ── binned means and the step ──────────────────────────────────────────
-    if (sc.bins > 0) this.drawBins(d.bins, sc.bins, 1 - 0.75 * sc.models);
-    if (sc.step > 0 && thrIn) this.drawStep(d.final, sc.step, xThr, d.testLabel, sc.test);
+    // ── mean radius of each side and their comparison ──────────────────────
+    if (sc.step > 0 && thrIn) this.drawMeans(d.final, sc.step, xThr, d.testLabel, sc.test, sc.overlays);
 
     // ── featured planet in progress: ghost marker tracking its radius ──────
     if (sc.ghost && sc.ghost.alpha > 0) {
@@ -394,93 +392,61 @@ export class PlotView {
     g.restore();
   }
 
-  private drawBins(bins: Bin[], prog: number, fade: number): void {
+  /** Mean radius of the hot and the cold side as lines, their difference and the t-test result. */
+  private drawMeans(c: Comparison, prog: number, xThr: number, testLabel: string | undefined, test: number, alpha: number): void {
+    if (alpha <= 0 || !Number.isFinite(c.muHot) || !Number.isFinite(c.muCold)) return;
     const g = this.ctx;
-    const nb = bins.length;
-    const shown = prog * nb;
-    g.save();
-    const base = fade;
-    for (const hot of [true, false]) {
-      const side = bins.map((b, k) => ({ b, k })).filter(({ b }) => b.hot === hot);
-      const col = hot ? COLORS.hot : COLORS.cold;
-      // connecting line
-      g.strokeStyle = col;
-      g.lineWidth = 2;
-      g.lineJoin = 'round';
-      g.beginPath();
-      let started = false;
-      for (const { b, k } of side) {
-        const a = clamp01(shown - k);
-        if (a <= 0) break;
-        const X = this.x(b.sMid), Y = this.y(b.mean);
-        if (!started) { g.moveTo(X, Y); started = true; } else g.lineTo(X, Y);
-      }
-      g.globalAlpha = 0.85 * base;
-      g.stroke();
-      for (const { b, k } of side) {
-        const a = clamp01(shown - k);
-        if (a <= 0) continue;
-        const X = this.x(b.sMid), Y = this.y(b.mean);
-        g.globalAlpha = a * base;
-        g.strokeStyle = col;
-        g.lineWidth = 1.5;
-        g.beginPath(); g.moveTo(X, this.y(b.mean - b.se)); g.lineTo(X, this.y(b.mean + b.se)); g.stroke();
-        g.fillStyle = COLORS.surface;
-        g.beginPath(); g.arc(X, Y, 6.2, 0, Math.PI * 2); g.fill();
-        g.fillStyle = col;
-        g.beginPath(); g.arc(X, Y, 4.4, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(255,255,255,0.85)';
-        g.lineWidth = 1;
-        g.beginPath(); g.arc(X, Y, 4.4, 0, Math.PI * 2); g.stroke();
-      }
-    }
-    g.restore();
-  }
-
-  private drawStep(c: Comparison, prog: number, xThr: number, testLabel: string | undefined, test: number): void {
-    if (!Number.isFinite(c.muHot) || !Number.isFinite(c.muCold)) return;
-    const g = this.ctx;
+    const small = this.w < 520;
     const [x0, x1] = this.x.range();
     const yH = this.y(c.muHot);
     const yC = this.y(c.muCold);
+    const line = (xa: number, xb: number, y: number, rgb: string, u: number) => {
+      if (u <= 0) return;
+      const xe = xa + (xb - xa) * u;
+      g.beginPath(); g.moveTo(xa, y); g.lineTo(xe, y);
+      g.globalAlpha = alpha;
+      // dark casing keeps the line readable over the points
+      g.strokeStyle = 'rgba(7,10,18,0.9)'; g.lineWidth = 7; g.stroke();
+      g.strokeStyle = `rgb(${rgb})`; g.lineWidth = 3; g.stroke();
+    };
+    const label = (text: string, x: number, y: number, align: 'left' | 'right', color: string, size: number, a: number) => {
+      if (a <= 0) return;
+      g.font = `600 ${size}px ${FONT}`;
+      const w = g.measureText(text).width + 12;
+      const h = size + 9;
+      const xl = align === 'left' ? x : x - w;
+      g.globalAlpha = alpha * a;
+      g.fillStyle = 'rgba(7,10,18,0.9)';
+      g.fillRect(xl, y - h / 2, w, h);
+      g.fillStyle = color;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      g.fillText(text, xl + 6, y + 0.5);
+    };
     g.save();
-    g.globalAlpha = prog;
-    g.setLineDash([3, 4]);
-    g.lineWidth = 1.2;
-    g.strokeStyle = `rgba(${COLORS.hotGlow},0.9)`;
-    g.beginPath(); g.moveTo(x0, yH); g.lineTo(xThr, yH); g.stroke();
-    g.strokeStyle = `rgba(${COLORS.coldGlow},0.9)`;
-    g.beginPath(); g.moveTo(xThr, yC); g.lineTo(x1, yC); g.stroke();
-    g.setLineDash([]);
-    // bracket
-    const bx = xThr + 12;
-    g.strokeStyle = COLORS.ink;
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(bx - 4, yH); g.lineTo(bx, yH); g.lineTo(bx, yC); g.lineTo(bx - 4, yC);
-    g.stroke();
-    const dR = c.muHot - c.muCold;
-    g.fillStyle = COLORS.ink;
-    g.font = `600 ${this.w < 520 ? 11 : 12.5}px ${FONT}`;
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
-    const ym = (yH + yC) / 2;
-    // backdrop: the labels lie over the points
-    const lblW = this.w < 520 ? 128 : 142;
-    g.fillStyle = 'rgba(7,10,18,0.88)';
-    g.fillRect(bx + 4, ym - 18, lblW, 36);
-    g.fillStyle = COLORS.ink;
-    g.fillText(`ΔR̄ = ${dR >= 0 ? '+' : '−'}${Math.abs(dR).toFixed(3)} R⊕`, bx + 8, ym - 8);
-    g.fillStyle = COLORS.muted;
-    g.font = `500 ${this.w < 520 ? 9.5 : 10.5}px ${FONT}`;
-    g.fillText(`hot ${c.muHot.toFixed(3)}, cold ${c.muCold.toFixed(3)}`, bx + 8, ym + 8);
-    if (testLabel && test > 0) {
-      g.globalAlpha = prog * test;
-      g.font = `600 ${this.w < 520 ? 13 : 16}px ${FONT}`;
-      g.fillStyle = 'rgba(7,10,18,0.88)';
-      g.fillRect(bx + 4, ym + 18, lblW, 26);
-      g.fillStyle = COLORS.ink;
-      g.fillText(testLabel, bx + 8, ym + 30);
+    const uH = smooth(0, 0.35, prog), uC = smooth(0.35, 0.7, prog), uD = smooth(0.75, 1, prog);
+    line(x0, xThr, yH, COLORS.hotGlow, uH);
+    line(xThr, x1, yC, COLORS.coldGlow, uC);
+    const hotUp = yH <= yC;   // larger radius = smaller y
+    const fs = small ? 11 : 13;
+    label(`mean hot ${c.muHot.toFixed(3)} R⊕`, x0 + 8, yH + (hotUp ? -18 : 18), 'left', `rgb(${COLORS.hotGlow})`, fs, smooth(0.25, 0.4, prog));
+    label(`mean cold ${c.muCold.toFixed(3)} R⊕`, x1 - 4, yC + (hotUp ? 18 : -18), 'right', `rgb(${COLORS.coldGlow})`, fs, smooth(0.6, 0.75, prog));
+    if (uD > 0) {
+      // hot mean continued to the cold side, with a bracket over the difference
+      const bx = xThr + 14;
+      g.globalAlpha = alpha * uD;
+      g.strokeStyle = `rgb(${COLORS.hotGlow})`;
+      g.lineWidth = 1.5;
+      g.setLineDash([4, 4]);
+      g.beginPath(); g.moveTo(xThr, yH); g.lineTo(bx + 8, yH); g.stroke();
+      g.setLineDash([]);
+      g.strokeStyle = COLORS.ink;
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(bx, yH); g.lineTo(bx, yC); g.stroke();
+      const dR = c.muHot - c.muCold;
+      const yTop = Math.min(yH, yC);
+      label(`ΔR̄ = ${dR >= 0 ? '+' : '−'}${Math.abs(dR).toFixed(3)} R⊕`, bx + 6, yTop - 16, 'left', COLORS.ink, fs, uD);
+      if (testLabel) label(testLabel, bx + 6, yTop - (small ? 40 : 45), 'left', COLORS.ink, small ? 15 : 20, test);
     }
     g.restore();
   }
