@@ -37,7 +37,6 @@ export interface Storyboard {
   fadeOut: Float32Array;
   featuredShot: Int16Array;
   threshold: [number, number];
-  bins: [number, number];
   step: [number, number];
   /** Welch t-test of the mean radii on the two sides. */
   test: [number, number];
@@ -149,8 +148,7 @@ export function buildStoryboard(planets: Planet[], S_thresh: number, featured: F
 
   // ── reveal of the discontinuity ────────────────────────────────────────────
   const r0 = coldEnd + 0.1;
-  const bins: [number, number] = [r0 + 0.2, r0 + 2.6];
-  const step: [number, number] = [r0 + 2.5, r0 + 4.0];
+  const step: [number, number] = [r0 + 0.3, r0 + 3.6];
   const revealEnd = r0 + 5.0;
   // ── t-test ─────────────────────────────────────────────────────────────────
   const test: [number, number] = [revealEnd, revealEnd + 6.0];
@@ -191,7 +189,7 @@ export function buildStoryboard(planets: Planet[], S_thresh: number, featured: F
 
   return {
     duration, phases, shots, appear, riseStart, riseEnd, fadeOut, featuredShot,
-    threshold, bins, step, test, outro,
+    threshold, step, test, outro,
   };
 }
 
@@ -229,7 +227,7 @@ export interface SceneState {
   ghost: { planet: number; alpha: number; inflate: number } | null;
   threshold: number;     // line draw progress
   thresholdAlpha: number;
-  bins: number;
+  /** Mean lines: hot side, cold side, then the comparison (0..1). */
   step: number;
   /** t-test result shown at the step (0..1). */
   test: number;
@@ -295,9 +293,8 @@ export function sceneAt(sb: Storyboard, nTotal: number, t: number): SceneState {
     ghost,
     threshold: smooth(sb.threshold[0], sb.threshold[0] + 1.3, t) * fadeAll,
     thresholdAlpha: fadeAll,
-    bins: clamp01((t - sb.bins[0]) / (sb.bins[1] - sb.bins[0])) * fadeAll,
-    step: smooth(sb.step[0], sb.step[1], t) * fadeAll,
-    test: smooth(sb.test[0] + 0.6, sb.test[0] + 1.6, t) * fadeAll,
+    step: clamp01((t - sb.step[0]) / (sb.step[1] - sb.step[0])),
+    test: smooth(sb.test[0] + 0.6, sb.test[0] + 1.6, t),
     models: 0,
     select: 0,
     seqN: nTotal,

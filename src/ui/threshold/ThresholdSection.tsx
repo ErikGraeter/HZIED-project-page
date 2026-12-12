@@ -10,7 +10,7 @@ import { signed } from '../format';
 
 const sceneFor = (n: number): SceneState => ({
   t: 0, phase: 'hold', rigs: [], focusPlanet: -1, focusShot: null, ghost: null,
-  threshold: 1, thresholdAlpha: 1, bins: 0, step: 0, test: 0, models: 1, select: 1,
+  threshold: 1, thresholdAlpha: 1, step: 0, test: 0, models: 1, select: 1,
   seqN: n, dimOthers: 1, evidence: 0, overlays: 1,
 });
 
@@ -25,7 +25,7 @@ export function ThresholdSection({ model }: { model: ModelState }) {
 
   useEffect(() => {
     const plot = new PlotView(canvasRef.current!);
-    plot.setData({ planets, S_thresh: params.S_thresh, seq, final: model.final, bins: model.bins });
+    plot.setData({ planets, S_thresh: params.S_thresh, seq, final: model.final });
     let live = true;
     const draw = () => {
       if (!live || !wrapRef.current) return;

@@ -32,7 +32,7 @@ function testVerdict(r: TTest): { label: string; color: string } {
   if (r.p < 0.05) return { label: 'p < 0.05, below 3σ', color: '#d9b98a' };
   return { label: 'not significant (p ≥ 0.05)', color: COLORS.h0 };
 }
-const testLabel = (m: MS) => (m.test ? `t-test: ${fmtSigma(m.test.sigma)}` : undefined);
+const testLabel = (m: MS) => (m.test ? (m.test.sigma >= 3 ? `${fmtSigma(m.test.sigma)} detection` : `${fmtSigma(m.test.sigma)}, below 3σ`) : undefined);
 
 /** Largest drawn extent among featured planets (sets the common 3D scale). */
 function sizeRefOf(m: MS): number {
@@ -134,7 +134,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       st.selectedAt = performance.now() / 1000;
     }
     if (views.current) {
-      views.current.plot.setData({ planets: model.planets, S_thresh: model.params.S_thresh, seq: model.seq, final: model.final, bins: model.bins, testLabel: testLabel(model) });
+      views.current.plot.setData({ planets: model.planets, S_thresh: model.params.S_thresh, seq: model.seq, final: model.final, testLabel: testLabel(model) });
       views.current.pv.envelopeScale = model.params.envelopeScale;
       views.current.pv.sizeRef = sizeRefOf(model);
     }
@@ -179,7 +179,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
     }
     const plot = new PlotView(plotRef.current!);
     views.current = { pv, plot };
-    plot.setData({ planets: st.model.planets, S_thresh: st.model.params.S_thresh, seq: st.model.seq, final: st.model.final, bins: st.model.bins, testLabel: testLabel(st.model) });
+    plot.setData({ planets: st.model.planets, S_thresh: st.model.params.S_thresh, seq: st.model.seq, final: st.model.final, testLabel: testLabel(st.model) });
     pv.envelopeScale = st.model.params.envelopeScale;
     pv.sizeRef = sizeRefOf(st.model);
 
@@ -234,7 +234,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       }
       return {
         t: now, phase: 'hold', rigs, focusPlanet: st.selected, focusShot: null, ghost,
-        threshold: 1, thresholdAlpha: 1, bins: 0, step: 1, test: 1, models: 0, seqN: m.planets.length,
+        threshold: 1, thresholdAlpha: 1, step: 1, test: 1, models: 0, seqN: m.planets.length,
         dimOthers: 0, evidence: 1, overlays: 1, select: 0,
       };
     };
@@ -467,7 +467,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
           }
           case 'reveal':
             kicker = '04 Discontinuity';
-            text = 'Binned mean radii (±1 s.e.) step up across the threshold. Each planet shifts only a little, but the mean of the population jumps. This step is the HZIED.';
+            text = 'The two lines mark the mean radius on each side of the threshold. Each planet shifts only a little, but the mean of the hot side lies above that of the cold side. This step is the HZIED.';
             break;
           case 'test':
             kicker = '05 t-test';
@@ -732,6 +732,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
             <span><i className="lg-dot" style={{ background: COLORS.hot }} />hot, with steam</span>
             <span><i className="lg-ring" />hot, no steam</span>
             <span><i className="lg-dot" style={{ background: COLORS.cold }} />cold</span>
+            <span><i className="lg-line" style={{ borderColor: COLORS.ink, borderTopWidth: 3 }} />mean radius</span>
           </div>
         </div>
       </div>
