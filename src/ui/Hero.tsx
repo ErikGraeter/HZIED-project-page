@@ -1,4 +1,4 @@
-// The hero: synchronised 3D planet + radius–flux plot + Bayesian comparison,
+// The hero: synchronised 3D planet + radius–flux plot + Welch t-test,
 // all driven by one clock and one pure scene function (storyboard.sceneAt).
 
 import { useEffect, useRef, useState } from 'react';
@@ -8,9 +8,10 @@ import { PlanetView, type Layout, type PairInfo, type RingInfo } from '../three/
 import { PlotView, COLORS } from '../plot/PlotView';
 import { Clock } from '../timeline/clock';
 import { clamp01, easeInOut, easeOut, sceneAt, smooth, type PhaseKey, type RigState, type SceneState } from '../timeline/storyboard';
-import { fitAt, LNK_LEVELS, verdict } from '../model/evidence';
+import type { TTest } from '../model/errors';
+import { fmtP } from './errors/ErrorsSection';
 import type { ModelState as MS } from '../model/compute';
-import { fmt, hostLabel, pct, planetName, signed, stageText, S_EARTH_ABS } from './format';
+import { fmt, fmtSigma, hostLabel, pct, planetName, signed, stageText, S_EARTH_ABS } from './format';
 import { SciencePanel } from './SciencePanel';
 import { magmaStrength, starColor } from '../three/planetLook';
 
@@ -24,9 +25,14 @@ interface Props {
   reducedMotion: boolean;
 }
 
-const TONE: Record<string, string> = {
-  h0: COLORS.h0, none: COLORS.h0, weak: '#d9b98a', moderate: '#f0b070', strong: '#ff9a5c', decisive: '#ffd1a8',
-};
+/** Reading of the one-sided t-test result. */
+function testVerdict(r: TTest): { label: string; color: string } {
+  if (r.sigma >= 5) return { label: 'above 5σ', color: '#ffd1a8' };
+  if (r.sigma >= 3) return { label: 'above 3σ', color: '#ff9a5c' };
+  if (r.p < 0.05) return { label: 'p < 0.05, below 3σ', color: '#d9b98a' };
+  return { label: 'not significant (p ≥ 0.05)', color: COLORS.h0 };
+}
+const testLabel = (m: MS) => (m.test ? `t-test: ${fmtSigma(m.test.sigma)}` : undefined);
 
 /** Largest drawn extent among featured planets (sets the common 3D scale). */
 function sizeRefOf(m: MS): number {
@@ -49,11 +55,6 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
   const knobRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const evRef = useRef<HTMLDivElement>(null);
-  const evValRef = useRef<HTMLDivElement>(null);
-  const evVerdictRef = useRef<HTMLSpanElement>(null);
-  const evPipRef = useRef<HTMLSpanElement>(null);
-  const evNRef = useRef<HTMLDivElement>(null);
-  const sparkRef = useRef<HTMLCanvasElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const cardStageRef = useRef<HTMLSpanElement>(null);
   const cardDotRef = useRef<HTMLSpanElement>(null);
@@ -91,7 +92,6 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
     focus: -1,
     narrKey: '',
     phase: 'hot' as PhaseKey,
-    seqDrawn: -1,
     visible: true,
     drag: null as null | { x: number; y: number; vx: number },
     yawVel: 0,
@@ -109,7 +109,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
     st.clock.duration = model.storyboard.duration;
     if (reducedMotion) {
       st.clock.playing = false;
-      st.clock.seek(model.storyboard.infer[1] + 0.5);
+      st.clock.seek(model.storyboard.test[1] + 0.5);
     }
     // deep links / reproducible stills: ?t=<seconds>&paused=1&speed=<x>&mode=explore
     const q = new URLSearchParams(window.location.search);
@@ -127,7 +127,6 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
     const st = S.current;
     st.model = model;
     st.clock.duration = model.storyboard.duration;
-    st.seqDrawn = -1;
     if (st.selectedId >= 0) st.selected = model.planets.findIndex((p) => p.id === st.selectedId);
     if (st.mode === 'explore' && st.selected < 0 && model.planets.length) {
       st.selected = model.featured.pair?.hot ?? model.featured.hot[0]?.planet ?? 0;
@@ -135,7 +134,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       st.selectedAt = performance.now() / 1000;
     }
     if (views.current) {
-      views.current.plot.setData({ planets: model.planets, S_thresh: model.params.S_thresh, seq: model.seq, final: model.final, bins: model.bins });
+      views.current.plot.setData({ planets: model.planets, S_thresh: model.params.S_thresh, seq: model.seq, final: model.final, bins: model.bins, testLabel: testLabel(model) });
       views.current.pv.envelopeScale = model.params.envelopeScale;
       views.current.pv.sizeRef = sizeRefOf(model);
     }
@@ -180,7 +179,7 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
     }
     const plot = new PlotView(plotRef.current!);
     views.current = { pv, plot };
-    plot.setData({ planets: st.model.planets, S_thresh: st.model.params.S_thresh, seq: st.model.seq, final: st.model.final, bins: st.model.bins });
+    plot.setData({ planets: st.model.planets, S_thresh: st.model.params.S_thresh, seq: st.model.seq, final: st.model.final, bins: st.model.bins, testLabel: testLabel(st.model) });
     pv.envelopeScale = st.model.params.envelopeScale;
     pv.sizeRef = sizeRefOf(st.model);
 
@@ -195,7 +194,6 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       pv.resize(sr.width, sr.height, dpr);
       plot.resize(wr.width, wr.height, dpr);
       plot.offset = { x: wr.left - sr.left, y: wr.top - sr.top };
-      st.seqDrawn = -1;
     };
     const ro = new ResizeObserver(measure);
     [stageRef.current!, panelRef.current!, plotWrapRef.current!].forEach((el) => ro.observe(el));
@@ -236,8 +234,8 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       }
       return {
         t: now, phase: 'hold', rigs, focusPlanet: st.selected, focusShot: null, ghost,
-        threshold: 1, thresholdAlpha: 1, bins: 0, step: 0, models: 1, seqN: m.planets.length,
-        dimOthers: 0, evidence: 1, overlays: 1, select: 1,
+        threshold: 1, thresholdAlpha: 1, bins: 0, step: 1, test: 1, models: 0, seqN: m.planets.length,
+        dimOthers: 0, evidence: 1, overlays: 1, select: 0,
       };
     };
 
@@ -377,7 +375,6 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       let n = 0, hot = 0, steam = 0, cold = 0;
       for (let i = 0; i < m.planets.length; i++) {
         if (!explore && (sb.appear[i] > scene.t || scene.t > sb.fadeOut[i] + 0.3)) continue;
-        if (!explore && scene.phase === 'inference' && i >= scene.seqN) continue;
         const p = m.planets[i];
         n++;
         if (p.S_abs > m.params.S_thresh) { hot++; if (p.steam) steam++; } else cold++;
@@ -391,70 +388,10 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
       tCRef.current!.textContent = cold.toLocaleString('en-US');
     };
 
-    const drawSpark = (seqN: number) => {
-      const c = sparkRef.current;
-      if (!c) return;
-      const m = st.model;
-      const w = c.clientWidth || 210, h = 46, dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-      const g = c.getContext('2d')!;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, w, h);
-      const n = m.seq.length;
-      if (n < 2) return;
-      const ks = m.seq.map((s) => s.lnK);
-      const ns = m.seq.map((s) => s.n);
-      const lo = Math.min(-4, ...ks), hi = Math.max(LNK_LEVELS.strong + 3, ...ks);
-      const nMin = Math.max(1, ns[0]), nMax = ns[n - 1];
-      const X = (i: number) => 2 + (w - 4) * Math.log(ns[i] / nMin) / Math.log(Math.max(nMax / nMin, 1.0001));
-      const Y = (v: number) => h - 4 - (h - 8) * (v - lo) / (hi - lo);
-      g.lineWidth = 1;
-      g.strokeStyle = 'rgba(255,255,255,0.12)';
-      g.beginPath(); g.moveTo(0, Math.round(Y(0)) + 0.5); g.lineTo(w, Math.round(Y(0)) + 0.5); g.stroke();
-      g.setLineDash([3, 3]);
-      g.strokeStyle = 'rgba(255,190,140,0.45)';
-      g.beginPath(); g.moveTo(0, Math.round(Y(LNK_LEVELS.strong)) + 0.5); g.lineTo(w, Math.round(Y(LNK_LEVELS.strong)) + 0.5); g.stroke();
-      g.setLineDash([]);
-      g.fillStyle = 'rgba(233,237,244,0.45)';
-      g.font = '9px "JetBrains Mono", monospace';
-      g.textAlign = 'left';
-      g.fillText('strong (5)', 3, Y(LNK_LEVELS.strong) - 3);
-      // full curve faint, revealed part bright
-      g.strokeStyle = 'rgba(233,237,244,0.18)';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      ks.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
-      g.stroke();
-      let upto = 1;
-      while (upto < n && ns[upto] <= seqN) upto++;
-      g.strokeStyle = COLORS.ink;
-      g.lineWidth = 2;
-      g.beginPath();
-      for (let i = 0; i < upto; i++) (i ? g.lineTo(X(i), Y(ks[i])) : g.moveTo(X(i), Y(ks[i])));
-      g.stroke();
-      g.fillStyle = '#fff';
-      g.beginPath(); g.arc(X(upto - 1), Y(ks[upto - 1]), 3, 0, Math.PI * 2); g.fill();
-    };
-
     const updateEvidence = (scene: SceneState) => {
-      const el = evRef.current;
-      if (!el) return;
-      const m = st.model;
-      el.style.opacity = String(scene.evidence);
+      if (!evRef.current) return;
+      evRef.current.style.opacity = String(scene.evidence);
       if (tallyRef.current) tallyRef.current.style.opacity = String(1 - scene.evidence);
-      if (scene.evidence <= 0.001) return;
-      const n = m.planets.length;
-      const k = Math.max(1, Math.min(n, scene.seqN));
-      if (k === st.seqDrawn) return;
-      st.seqDrawn = k;
-      const c = fitAt(m.seq, k);
-      const v = verdict(c.lnK);
-      evValRef.current!.textContent = `${signed(c.lnK, 1)}`;
-      evVerdictRef.current!.textContent = v.label;
-      evPipRef.current!.style.background = TONE[v.tone];
-      const [q16, q50, q84] = c.sQ;
-      evNRef.current!.textContent = `N = ${c.n}, S_thresh = ${Math.round(q50)} (+${Math.round(q84 - q50)}/−${Math.round(q50 - q16)}) W m⁻²`;
-      drawSpark(k);
     };
 
     const updateTimeline = () => {
@@ -509,7 +446,8 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
             if (shot?.kind === 'hot-dry') text = 'Not every hot planet inflates. Without a steam envelope (the fraction 1 − f_rgh of the hot side) a planet stays compact, so the two sides overlap in radius.';
             else if (first || !shot) text = `A temperate rocky planet beyond the runaway limit (S_abs > ${S_t} W m⁻²). Its oceans evaporate, and the steam envelope lifts the transit radius above the rocky surface.`;
             else if (shot && magmaStrength(m.planets[shot.planets[0]], m.params.S_thresh) > 0.7) text = `Strongly irradiated (${Math.round(m.planets[shot.planets[0]].S_abs)} W m⁻²): beneath the steam the surface melts into a magma ocean, glowing through gaps in the clouds.`;
-            else text = 'Each inflated planet lands at its transit radius. The short stems show how far the steam envelope lifted it above the rocky radius.';
+            else if (m.storyboard.shots.indexOf(shot) < m.featured.hotIntro) text = 'Each inflated planet lands at its transit radius. The open circle below it marks the rocky radius.';
+            else text = 'The other hot planets join, with and without steam envelopes. The short stems show how far an envelope lifted a planet above its rocky radius.';
             break;
           case 'threshold':
             kicker = '02 Threshold';
@@ -531,18 +469,16 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
             kicker = '04 Discontinuity';
             text = 'Binned mean radii (±1 s.e.) step up across the threshold. Each planet shifts only a little, but the mean of the population jumps. This step is the HZIED.';
             break;
-          case 'inference':
-            kicker = '05 Bayesian inference';
-            text = scene.select > 0.2
-              ? `The best fit places the step at S_thresh ≈ ${Math.round(m.fit.best.S)} W m⁻² (injected: ${S_t}).`
-              : `As the survey grows, ${m.fit.draws.length} posterior draws (red) of a step model with free threshold and free hot and cold mean radii (H1) are compared with a single mean (H0, grey).`;
-            key += scene.select > 0.2 ? ':sel' : '';
+          case 'test':
+            kicker = '05 t-test';
+            text = 'A Welch t-test compares the mean radii on the two sides of the threshold. It gives the probability p of a difference at least this large if both sides had the same mean radius.';
             break;
           default: {
             kicker = '06 The signal';
-            const v = verdict(m.fit.lnK);
-            const [q16, , q84] = m.fit.sQ;
-            text = `All ${m.planets.length} planets: ln ΔZ = ${signed(m.fit.lnK, 1)} (${v.label}); best fit S_thresh ≈ ${Math.round(m.fit.best.S)} W m⁻², 68 % interval ${Math.round(q16)}–${Math.round(q84)} W m⁻² (injected ${S_t}).`;
+            const r = m.test;
+            text = r
+              ? `For these ${m.planets.length} planets the mean radii differ by ${signed(r.hot.mu - r.cold.mu, 3)} R⊕, with p = ${fmtP(r.p)}. This corresponds to ${fmtSigma(r.sigma)}.${m.params.noise ? '' : ' Measurement errors are not included here; section 03 adds them for PLATO.'}`
+              : 'One side of the threshold has fewer than three planets, so the t-test cannot be applied.';
           }
         }
         if (ph !== st.phase) { st.phase = ph; setPhase(ph); }
@@ -768,32 +704,34 @@ export function Hero({ data, model, params, setParams, reducedMotion }: Props) {
             </div>
             <div className="evidence" ref={evRef} style={{ opacity: 0 }}>
               <div className="ev-left">
-                <div className="ev-title">
-                  <span>Bayesian model comparison</span>
-                  <span className="badge" title="Illustrative toy model computed live from the planets shown: H0 = one Gaussian mean radius; H1 = separate means on each side of S_thresh (uniform priors 0.5–3 R⊕, log-uniform scatter). Not the thesis dynesty inference.">toy model</span>
-                </div>
+                <div className="ev-title">Welch t-test at S_thresh = {Math.round(m.params.S_thresh)} W m⁻² (one-sided)</div>
                 <div className="ev-row">
-                  <div className="ev-value" ref={evValRef}>—</div>
+                  <div className="ev-value">{m.test ? fmtSigma(m.test.sigma) : '–'}</div>
                   <div>
-                    <div className="ev-eq">ln Δ<i>Z</i> = ln <i>Z</i><sub>H1</sub> − ln <i>Z</i><sub>H0</sub></div>
-                    <div className="ev-verdict"><span className="ev-pip" ref={evPipRef} /><span ref={evVerdictRef} /></div>
-                    <div className="ev-n" ref={evNRef} />
+                    {m.test ? (
+                      <>
+                        <div className="ev-verdict"><span className="ev-pip" style={{ background: testVerdict(m.test).color }} />{testVerdict(m.test).label}</div>
+                        <div className="ev-n">t = {m.test.t.toFixed(1).replace('-', '−')}, p = {fmtP(m.test.p)}</div>
+                      </>
+                    ) : <div className="ev-verdict">fewer than three planets on one side</div>}
                   </div>
                 </div>
               </div>
-              <div className="ev-right">
-                <canvas ref={sparkRef} aria-hidden="true" />
-                <div className="ev-foot"><span>ln ΔZ as the survey grows</span><span>log N →</span></div>
-              </div>
+              {m.test && (
+                <table className="ev-means">
+                  <thead><tr><th>mean radius</th><th>R⊕</th><th>N</th></tr></thead>
+                  <tbody>
+                    <tr><td><i className="lg-dot" style={{ background: COLORS.hot }} /> hot</td><td>{m.test.hot.mu.toFixed(3)} ± {m.test.hot.se.toFixed(3)}</td><td>{m.test.hot.n}</td></tr>
+                    <tr><td><i className="lg-dot" style={{ background: COLORS.cold }} /> cold</td><td>{m.test.cold.mu.toFixed(3)} ± {m.test.cold.se.toFixed(3)}</td><td>{m.test.cold.n}</td></tr>
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
           <div className="legend" aria-label="Legend">
             <span><i className="lg-dot" style={{ background: COLORS.hot }} />hot, with steam</span>
             <span><i className="lg-ring" />hot, no steam</span>
             <span><i className="lg-dot" style={{ background: COLORS.cold }} />cold</span>
-            <span><i className="lg-dash" />H0</span>
-            <span><i className="lg-line" style={{ borderColor: COLORS.draw, borderTopWidth: 1 }} />H1 draws</span>
-            <span><i className="lg-line" style={{ borderColor: COLORS.best, borderTopWidth: 3 }} />best fit</span>
           </div>
         </div>
       </div>

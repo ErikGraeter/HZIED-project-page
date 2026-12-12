@@ -3,6 +3,8 @@ import type { Planet } from '../model/types';
 export const fmt = (x: number, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '—');
 export const signed = (x: number, d = 1) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(d);
 export const pct = (p: Planet) => 100 * (p.R / p.R_orig - 1);
+/** One-sided significance, e.g. "7.1σ". */
+export const fmtSigma = (z: number) => (Number.isFinite(z) ? `${z < -0.05 ? '−' : ''}${Math.abs(z).toFixed(1)}σ` : '–');
 export const S_EARTH_ABS = 1361 * 0.7 / 4;
 
 export function hostLabel(p: Planet): string {

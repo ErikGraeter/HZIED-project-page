@@ -5,6 +5,8 @@ import type { Planet } from './types';
 
 export interface Featured {
   hot: { planet: number; kind: 'hot-steam' | 'hot-dry' }[];
+  /** The first `hotIntro` hot shots play alone; the other hot planets join afterwards. */
+  hotIntro: number;
   /** Single cold-side shots: a small and a large planet. */
   cold: number[];
   /** Cold-side line-up spanning the radius distribution, sorted by rocky radius. */
@@ -36,12 +38,13 @@ export function pickFeatured(planets: Planet[], S_thresh: number): Featured {
   take(quantilePick(steam, (i) => planets[i].S_abs, 0.97, used), 'hot-steam');
   // 3: a typical inflated planet (median inflation)
   take(quantilePick(steam, infl, 0.5, used), 'hot-steam');
-  // 4: another inflated planet, small core
+  // 4: a hot planet without an envelope (median radius), which does not inflate
+  if (steam.length) take(quantilePick(dry, rad, 0.5, used), 'hot-dry');
+  const introEnd = hot.length;
+  // 5: another inflated planet, small core, shown while the other hot planets join
   take(quantilePick(steam, rad, 0.25, used), 'hot-steam');
-  // The 3D view shows only inflating planets on the hot side, so the effect
-  // reads at a glance; the non-inflating hot planets stay in the plot and in
-  // the evidence as open rings.  Dry planets are featured only when no
-  // envelopes exist at all (e.g. f_rgh = 0), so the null case is still shown.
+  // Without any envelopes (e.g. f_rgh = 0) only dry planets are featured, so
+  // the null case is still shown.
   while (!steam.length && hot.length < 3) {
     const extra = quantilePick(dry, rad, hot.length / 3, used);
     if (extra === null) break;
@@ -65,6 +68,7 @@ export function pickFeatured(planets: Planet[], S_thresh: number): Featured {
   const pairCold = lineup.length ? lineup[Math.floor(lineup.length / 2)] : coldSingles[0];
   return {
     hot,
+    hotIntro: steam.length ? introEnd : Math.min(1, hot.length),
     cold: coldSingles,
     lineup: lineup.length >= 3 ? lineup : [],
     pair: pairHot !== undefined && pairCold !== undefined ? { hot: pairHot, cold: pairCold } : null,

@@ -4,14 +4,14 @@ An interactive, animated homepage for the **Habitable Zone Inner Edge
 Discontinuity (HZIED)**: rocky planets beyond the runaway greenhouse limit
 lose their oceans to an extended steam atmosphere and appear larger in
 transit; across a population this produces a step in mean planet radius at
-the inner edge of the habitable zone, which a Bayesian model comparison can
+the inner edge of the habitable zone, which a t-test on the mean radii can
 detect.
 
 The hero section is a continuously looping, synchronised animation:
 
 | Left — 3D planet (three.js, custom GLSL) | Right — radius vs. absorbed flux (Canvas) |
 |---|---|
-| A rocky planet rotates; the hot side features only planets that inflate (the non-inflating hot planets remain in the plot and in the evidence as open rings; they are featured only if no planet has an envelope, e.g. f_rgh = 0). For these planets the oceans evaporate, the surface heats and a steam envelope grows from the rocky radius to the model transit radius (rings mark both; the envelope is drawn ×3 thicker by default and labelled as such). On the cold side, a small and a large planet are followed by a line-up of five cold planets spanning the radius distribution, drawn to scale. | A ghost marker tracks the planet's radius as it inflates; the planet then flies into its point. The hot side fills with points (inflation stems), the threshold draws in, the cold side fills, binned means reveal the step. Then 50 red posterior draws of the step model (free threshold) converge as the survey grows, and the best fit is selected. The H0 line (dashed) and the draws are identified by the legend; only the best fit carries a direct label. |
+| A rocky planet rotates; the hot side first shows three planets that inflate, then one without an envelope that stays compact (open ring in the plot), and then another inflated planet while the other hot planets join. If no planet has an envelope (e.g. f_rgh = 0), only non-inflating planets are featured. For the inflated planets the oceans evaporate, the surface heats and a steam envelope grows from the rocky radius to the model transit radius (rings mark both; the envelope is drawn ×3 thicker by default and labelled as such). On the cold side, a small and a large planet are followed by a line-up of five cold planets spanning the radius distribution, drawn to scale. | A ghost marker tracks the planet's radius as it inflates; the planet then flies into its point. After the first four planets the rest of the hot side fills with points (inflation stems), the threshold draws in, the cold side fills, binned means reveal the step. Then a one-sided Welch t-test at S_thresh is applied to the planets shown and its significance is given in σ. The Bayesian fit of the threshold position has its own section further down (`#threshold`). |
 
 Everything is driven by one clock and one pure scene function
 (`src/timeline/storyboard.ts → sceneAt(t)`), so the sequence can be paused,
@@ -66,7 +66,7 @@ folder; if it is missing, `launch.command` installs it with a local cache
   *Replay transition* button re-runs its runaway-greenhouse transition.
 * Drag the planet to rotate it.
 * **Science controls** re-run the model in the browser: planet population
-  (Artificial population / PLATO targets), runaway threshold S_thresh,
+  (Generic stellar sample / PLATO targets), runaway threshold S_thresh,
   water-to-rock ratio (wrr), inflated fraction f_rgh, number of observed
   planets N, PLATO-like radius noise, and a purely visual exaggeration of the
   envelope thickness (default ×3; ×1 = model radius).
@@ -82,11 +82,12 @@ folder; if it is missing, `launch.command` installs it with a local cache
 | Steam-inflated transit radii, which hot planets inflate | **Model output** — `bioverse/custom.py::magma_ocean_agni_updated` (AGNI+PALEOS steam table, Boer, Nicholls & Lichtenberg 2025; Dorn & Lichtenberg 2021 correction) and the pipeline's seeded draws, re-implemented in `src/model/inflation.ts` and verified against the pipeline (`tests/model.test.ts`) |
 | Observable cuts | pipeline `_observable_cuts`: transiting, depth ≥ 80 ppm, 0.5–5 M⊕, R > 0.75 R⊕, 10 ≤ S_abs ≤ 2000 W m⁻² |
 | Survey arrival order, N subsample, optional radius noise | **Illustrative** — seeded in the browser |
-| ln ΔZ, 50 posterior draws, best fit, verdicts | **Toy model** computed live (see below) — *not* thesis results |
+| Welch t-test in the hero (`tTest` in `src/model/errors.ts`) | Computed live from the radii shown, split at the injected S_thresh, p converted to σ with Z = Φ⁻¹(1 − p); no measurement errors unless the radius noise is on |
+| ln ΔZ, 50 posterior draws, best fit (section 06) | **Toy model** computed live (see below) — *not* thesis results |
 | 3D terrain, oceans, clouds, colours | **Visual** — procedural. Planets are drawn to scale relative to each other; the steam envelope is drawn ×3 thicker than the model by default (labelled on screen, adjustable). The plot always shows model radii. The host-star light colour follows T_eff. |
 | Outgoing-radiation figure | **Schematic** after Goldblatt et al. (2013) |
 
-### The toy Bayesian comparison
+### The toy Bayesian threshold fit (`#threshold`, section 06)
 
 Computed from exactly the planets shown (`src/model/evidence.ts`):
 
@@ -102,15 +103,15 @@ is a sum over the intervals between sorted fluxes; a unit test checks it
 against brute-force integration). ln ΔZ = ln Z_H1 − ln Z_H0 is therefore exact
 for this model. The 50 red lines are draws from the same posterior — as the
 50 posterior draws in the thesis Fig. 5 (`plot_fig5`, `n_draws=50`) — sampled
-with fixed random numbers so they evolve smoothly as the survey grows; the
+with fixed random numbers so they evolve smoothly with the survey size set by the slider; the
 selected **best fit** is the posterior-median threshold with the side means
 of that split. The thesis itself fits the Schlecker et al. (2024) step model
 with nested sampling (dynesty), whose evidence values differ.
 
-At the fiducial setting: Artificial population (1786 planets) ln ΔZ ≈ +20.8,
+At the fiducial setting: Generic stellar sample (1786 planets) ln ΔZ ≈ +20.8,
 best-fit S_thresh ≈ 253 W m⁻² (68 %: 221–280); PLATO targets (211 planets)
 ln ΔZ ≈ −1.1, threshold unconstrained (90–400 W m⁻²). Null test f_rgh = 0 on
-the Artificial population: ln ΔZ ≈ −2.0.
+the Generic stellar sample: ln ΔZ ≈ −2.0.
 
 ---
 
@@ -303,7 +304,7 @@ Raw populations used (looked up in `<repo>/outputs/catalogs/` and any
 
 | Population on the site | Pipeline sample · raw parquet | Cuts | Observable planets (fiducial) |
 |---|---|---|---|
-| Artificial population (nearby stars, Schlecker+2024 setup) | `generic` · `population_fiducial_raw_seed8.parquet` | 0.5–5 M⊕, depth ≥ 80 ppm | 1786 (1152 hot / 634 cold) |
+| Generic stellar sample (nearby stars, Schlecker+2024 setup) | `generic` · `population_fiducial_raw_seed8.parquet` | 0.5–5 M⊕, depth ≥ 80 ppm | 1786 (1152 hot / 634 cold) |
 | PLATO targets (P4 + P5, optimistic) | `P5` + `P4` · `population_plato_P5_raw_dur5.0yr_seed8.parquet`, `population_plato_P4_raw_dur5.0yr_seed8.parquet` | 5-yr mission, 0.5–20 M⊕, depth ≥ 60 ppm | 211 (178 hot / 33 cold) |
 
 For the PLATO targets each component keeps the pipeline's own seeded
@@ -315,7 +316,7 @@ Checks performed on export: the per-planet uniform draws reproduce the
 pipeline's `has_magmaocean` for every component; with the P5 cuts of the
 first export (0.5–5 M⊕, 80 ppm) the result was identical to the pipeline's cached
 `population_plato_P5_thresh280_agni_updated_wrr0.0050_frgh0.80_M0.5-5_dur5.0yr_seed8.parquet`;
-regenerating the Artificial population's raw parquet with the Generator reproduces the
+regenerating the Generic stellar sample's raw parquet with the Generator reproduces the
 cached one exactly (M, R_orig, S_abs, R_st, P, transiting compared). `src/data/hzied_validation.json` holds the pipeline radii
 used by the unit tests. If the export is missing, the site falls back to
 clearly labelled synthetic data (`src/data/synthetic.ts`).

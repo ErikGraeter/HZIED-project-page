@@ -90,7 +90,7 @@ describe('toy evidence', () => {
     expect(seq[seq.length - 1].n).toBe(res.observable.length);
     expect(seq[seq.length - 1].lnK).toBeCloseTo(fitStep(res.observable).lnK, 6);
   });
-  it('artificial population: the step is recovered near the injected threshold', () => {
+  it('generic stellar sample: the step is recovered near the injected threshold', () => {
     const f = fitStep(run(D.samples[0]).observable);
     expect(f.lnK).toBeGreaterThan(5);
     expect(Math.abs(f.best.S - 280)).toBeLessThan(60);
@@ -98,10 +98,18 @@ describe('toy evidence', () => {
     expect(f.sQ[2]).toBeGreaterThan(f.best.S);
     expect(f.best.muHot).toBeGreaterThan(f.best.muCold);
   });
-  it('null injection (f_rgh = 0) does not favour a step for the artificial population', () => {
+  it('null injection (f_rgh = 0) does not favour a step for the generic stellar sample', () => {
     const res = run(D.samples[0], { f_rgh: 0 });
     expect(fitStep(res.observable).lnK).toBeLessThan(0);
     expect(compareSample(res.observable, 280).lnK).toBeLessThan(0);
+  });
+  it('the t-test at S_thresh detects the injected step and not the null case', () => {
+    const p = defaultParams(D);
+    const r = computeModel(D, p).test!;
+    expect(r.hot.n + r.cold.n).toBe(1786);
+    expect(r.hot.mu).toBeGreaterThan(r.cold.mu);
+    expect(r.sigma).toBeGreaterThan(5);
+    expect(Math.abs(computeModel(D, { ...p, f_rgh: 0 }).test!.sigma)).toBeLessThan(3);
   });
   it('model state computes quickly enough for live controls', () => {
     const t0 = performance.now();
@@ -146,8 +154,25 @@ describe('storyboard', () => {
       expect(res.observable[h.planet].steam).toBe(h.kind === 'hot-steam');
     }
     for (const c of [...f.cold, ...f.lineup]) expect(res.observable[c].S_abs).toBeLessThanOrEqual(280);
-    // the 3D hot side shows only inflating planets whenever envelopes exist
-    expect(f.hot.length).toBeGreaterThanOrEqual(3);
-    expect(f.hot.every((h) => h.kind === 'hot-steam')).toBe(true);
+    // three inflated planets, then one without an envelope, then the rest
+    expect(f.hot.map((h) => h.kind)).toEqual(['hot-steam', 'hot-steam', 'hot-steam', 'hot-dry', 'hot-steam']);
+    expect(f.hotIntro).toBe(4);
+  });
+  it('the other hot planets appear only after the four introductory ones', () => {
+    const res = run(D.samples[0]);
+    const f = pickFeatured(res.observable, 280);
+    const sb = buildStoryboard(res.observable, 280, f);
+    const intro = f.hot.slice(0, f.hotIntro).map((h) => h.planet);
+    const landed = intro.map((i) => sb.appear[i]);
+    expect([...landed].sort((a, b) => a - b)).toEqual(landed);
+    const rest = res.observable.map((_, i) => i).filter((i) => !intro.includes(i));
+    expect(Math.min(...rest.map((i) => sb.appear[i]))).toBeGreaterThan(landed[landed.length - 1]);
+  });
+  it('without envelopes the hot side features only dry planets', () => {
+    const dry = run(D.samples[0]).observable.map((p) => ({ ...p, steam: false, R: p.R_orig }));
+    const f = pickFeatured(dry, 280);
+    expect(f.hot.map((h) => h.kind)).toEqual(['hot-dry', 'hot-dry', 'hot-dry']);
+    const sb = buildStoryboard(dry, 280, f);
+    expect(Math.min(...sb.appear)).toBeGreaterThan(0);
   });
 });

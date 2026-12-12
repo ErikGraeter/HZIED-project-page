@@ -124,7 +124,7 @@ function side(v: number[]): Side {
  * One-sided Welch t-test at S_thresh (bioverse.custom.magma_ocean_ttest).
  * t > 0 points in the expected direction: hot > cold in R, cold > hot in ρ.
  */
-export function tTest(r: Realization, S_thresh: number, space: Space): TTest | null {
+export function tTest(r: { planets: { S: number; y: number }[] }, S_thresh: number, space: Space): TTest | null {
   const hotV: number[] = [], coldV: number[] = [];
   for (const q of r.planets) (q.S > S_thresh ? hotV : coldV).push(q.y);
   const hot = side(hotV), cold = side(coldV);

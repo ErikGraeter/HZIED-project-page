@@ -25,7 +25,7 @@ export interface Shot {
 }
 
 export interface Phase { key: PhaseKey; label: string; start: number; end: number }
-export type PhaseKey = 'hot' | 'threshold' | 'cold' | 'reveal' | 'inference' | 'hold' | 'outro';
+export type PhaseKey = 'hot' | 'threshold' | 'cold' | 'reveal' | 'test' | 'hold' | 'outro';
 
 export interface Storyboard {
   duration: number;
@@ -39,12 +39,9 @@ export interface Storyboard {
   threshold: [number, number];
   bins: [number, number];
   step: [number, number];
-  infer: [number, number];
-  grow: [number, number];
-  /** Best-fit selection after the survey replay. */
-  select: [number, number];
+  /** Welch t-test of the mean radii on the two sides. */
+  test: [number, number];
   outro: [number, number];
-  n0: number;
 }
 
 export const EMERGE = 1.15;
@@ -128,7 +125,8 @@ export function buildStoryboard(planets: Planet[], S_thresh: number, featured: F
   // ── background points stream in during the featured shots ──────────────────
   const bgWindow = (side: 'hot' | 'cold'): [number, number] => {
     if (side === 'hot') {
-      const a = hotShots.length > 1 ? hotShots[1].start + 0.3 : (hotShots[0]?.exitStart ?? 0) + 0.2;
+      // the other hot planets wait until the introductory shots have landed
+      const a = hotShots[featured.hotIntro - 1]?.end ?? 0.2;
       return [a, Math.max(a + 1, hotEnd - 0.4)];
     }
     const a = coldShots.length ? coldShots[0].start + 0.5 : threshold[1];
@@ -154,15 +152,13 @@ export function buildStoryboard(planets: Planet[], S_thresh: number, featured: F
   const bins: [number, number] = [r0 + 0.2, r0 + 2.6];
   const step: [number, number] = [r0 + 2.5, r0 + 4.0];
   const revealEnd = r0 + 5.0;
-  // ── inference ──────────────────────────────────────────────────────────────
-  const infer: [number, number] = [revealEnd, revealEnd + 10.0];
-  const grow: [number, number] = [revealEnd + 1.0, revealEnd + 7.0];
-  const select: [number, number] = [grow[1] + 0.5, grow[1] + 2.0];
-  const holdEnd = infer[1] + 2.4;
+  // ── t-test ─────────────────────────────────────────────────────────────────
+  const test: [number, number] = [revealEnd, revealEnd + 6.0];
+  const holdEnd = test[1] + 5.0;
   const outro: [number, number] = [holdEnd, holdEnd + 3.6];
   const duration = outro[1];
 
-  // pair view during reveal + inference
+  // pair view during reveal + t-test
   if (featured.pair) {
     const s: Shot = {
       kind: 'pair', planets: [featured.pair.hot, featured.pair.cold],
@@ -188,14 +184,14 @@ export function buildStoryboard(planets: Planet[], S_thresh: number, featured: F
     { key: 'threshold', label: 'Threshold', start: threshold[0], end: hotEnd + 0.9 },
     { key: 'cold', label: 'Cold side', start: hotEnd + 0.9, end: r0 },
     { key: 'reveal', label: 'Discontinuity', start: r0, end: revealEnd },
-    { key: 'inference', label: 'Inference', start: infer[0], end: infer[1] },
-    { key: 'hold', label: 'Signal', start: infer[1], end: holdEnd },
+    { key: 'test', label: 't-test', start: test[0], end: test[1] },
+    { key: 'hold', label: 'Signal', start: test[1], end: holdEnd },
     { key: 'outro', label: 'Loop', start: outro[0], end: outro[1] },
   ];
 
   return {
     duration, phases, shots, appear, riseStart, riseEnd, fadeOut, featuredShot,
-    threshold, bins, step, infer, grow, select, outro, n0: Math.min(8, n),
+    threshold, bins, step, test, outro,
   };
 }
 
@@ -235,12 +231,15 @@ export interface SceneState {
   thresholdAlpha: number;
   bins: number;
   step: number;
+  /** t-test result shown at the step (0..1). */
+  test: number;
+  /** Free-threshold fit (threshold section only). */
   models: number;
   /** Best-fit selection: 0 = only posterior draws, 1 = best fit highlighted. */
   select: number;
-  seqN: number;          // planets included in the evidence (arrival order)
+  seqN: number;          // planets included in the fit (arrival order)
   dimOthers: number;     // 0..1 dimming of planets beyond seqN
-  evidence: number;      // evidence panel opacity
+  evidence: number;      // t-test readout opacity
   overlays: number;      // global overlay opacity (fades in the outro)
 }
 
@@ -250,14 +249,6 @@ export function stageOf(s: Shot, t: number) {
     heat: smooth(s.heat[0], s.heat[1], t),
     inflate: smooth(s.inflate[0], s.inflate[1], t),
   };
-}
-
-export function seqNAt(sb: Storyboard, nTotal: number, t: number): number {
-  if (t < sb.grow[0]) return t >= sb.infer[0] ? sb.n0 : nTotal;
-  if (t >= sb.grow[1]) return nTotal;
-  const u = clamp01((t - sb.grow[0]) / (sb.grow[1] - sb.grow[0]));
-  const v = 0.5 - 0.5 * Math.cos(Math.PI * u);
-  return Math.round(sb.n0 * Math.pow(nTotal / sb.n0, v));
 }
 
 export function sceneAt(sb: Storyboard, nTotal: number, t: number): SceneState {
@@ -305,12 +296,13 @@ export function sceneAt(sb: Storyboard, nTotal: number, t: number): SceneState {
     threshold: smooth(sb.threshold[0], sb.threshold[0] + 1.3, t) * fadeAll,
     thresholdAlpha: fadeAll,
     bins: clamp01((t - sb.bins[0]) / (sb.bins[1] - sb.bins[0])) * fadeAll,
-    step: smooth(sb.step[0], sb.step[1], t) * fadeAll * (1 - smooth(sb.infer[0], sb.infer[0] + 0.8, t)),
-    models: smooth(sb.infer[0], sb.infer[0] + 0.9, t) * fadeAll,
-    select: smooth(sb.select[0], sb.select[1], t),
-    seqN: seqNAt(sb, nTotal, t),
-    dimOthers: smooth(sb.infer[0], sb.infer[0] + 0.7, t) * (1 - smooth(sb.grow[1], sb.grow[1] + 0.6, t)),
-    evidence: smooth(sb.infer[0] + 0.2, sb.infer[0] + 1.0, t) * fadeAll,
+    step: smooth(sb.step[0], sb.step[1], t) * fadeAll,
+    test: smooth(sb.test[0] + 0.6, sb.test[0] + 1.6, t) * fadeAll,
+    models: 0,
+    select: 0,
+    seqN: nTotal,
+    dimOthers: 0,
+    evidence: smooth(sb.test[0] + 0.2, sb.test[0] + 1.0, t) * fadeAll,
     overlays: fadeAll,
   };
 }
