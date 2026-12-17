@@ -652,6 +652,8 @@ math { font-family: 'STIX Two Math Subset', 'STIX Two Math', 'Cambria Math', mat
 .eq-num { font-size: 13px; color: var(--muted); }
 .m math { color: var(--ink); font-size: 1.04em; }
 .bias-tables { display: grid; gap: 34px; margin: 26px 0 30px; }
+table.bias-ratio { margin: 6px 0 0; }
+.bias-after { margin-top: 28px; }
 .bias-table { font-variant-numeric: tabular-nums; }
 .bias-table caption { text-align: left; font-size: 12.5px; color: var(--muted); padding-bottom: 8px; line-height: 1.5; }
 table.bias-table th:not(:first-child), table.bias-table td:not(:first-child) { text-align: right; white-space: nowrap; }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, decodePopulation, evaluate, limitsAt, meanDelta, summarise, type Cuts, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, decodePopulation, evaluate, limitRatio, limitsAt, meanDelta, summarise, type Cuts, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -37,6 +37,11 @@ describe('selection bias', () => {
       const rs = pop.R[q.i] * Math.sqrt(c.snr / q.snr), rd = pop.R[q.i] * Math.sqrt(c.ppm / pop.ppm[q.i]);
       expect(q.detected).toBe(pop.R[q.i] >= Math.max(rs, rd));
     }
+  });
+  it('splits the cold-to-hot ratio of the limits into host and orbit', () => {
+    const p5 = limitRatio(pop, 'P5', 4, 3), p4 = limitRatio(pop, 'P4', 4, 3);
+    expect([p5.host, p5.orbit, p5.limit, p5.depth].map((v) => +v.toFixed(3))).toEqual([0.607, 1.239, 0.753, 0.655]);
+    expect([p4.host, p4.orbit, p4.limit, p4.depth].map((v) => +v.toFixed(3))).toEqual([1.012, 1.33, 1.363, 1.002]);
   });
   it('follows the scaling R_min ∝ S^(-1/8) T^(-1/4) while transits are many', () => {
     const c = cuts(4000), a = limitsAt(HOSTS[0], 2000, c, meta).rSnr!, b = limitsAt(HOSTS[0], 200, c, meta).rSnr!;

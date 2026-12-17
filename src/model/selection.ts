@@ -24,9 +24,9 @@ export interface SelectionMeta {
 
 export interface Population {
   meta: SelectionMeta;
-  /** R [R⊕], S_abs [W m⁻²], P [d], T14 [h], NSR [ppm √h], M [M⊕], R★ [R☉], depth [ppm]. */
+  /** R [R⊕], S_abs [W m⁻²], P [d], T14 [h], NSR [ppm √h], M [M⊕], R★ [R☉], L★ [L☉], depth [ppm]. */
   R: Float32Array; S: Float32Array; P: Float32Array; T: Float32Array;
-  nsr: Float32Array; M: Float32Array; Rs: Float32Array; ppm: Float32Array;
+  nsr: Float32Array; M: Float32Array; Rs: Float32Array; L: Float32Array; ppm: Float32Array;
 }
 
 export function decodePopulation(buf: ArrayBuffer, meta: SelectionMeta): Population {
@@ -36,7 +36,7 @@ export function decodePopulation(buf: ArrayBuffer, meta: SelectionMeta): Populat
   const R = col('R'), Rs = col('Rs');
   const ppm = new Float32Array(n);
   for (let i = 0; i < n; i++) ppm[i] = depthPpm(R[i], Rs[i], meta.rsun_in_rearth);
-  return { meta, R, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'), M: col('M'), Rs, ppm };
+  return { meta, R, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'), M: col('M'), Rs, L: col('L'), ppm };
 }
 
 // ── Equations of the page ───────────────────────────────────────────────────
@@ -126,6 +126,33 @@ export function meanDelta(p: Population, samples: Record<BiasSample, boolean>, c
     d.push(s.hot.meanDet - s.cold.meanDet);
   }
   return mean(d);
+}
+
+export interface LimitRatio { host: number; orbit: number; limit: number; depth: number }
+
+/**
+ * Cold-to-hot ratio of the radius limits (geometric means over the planets in the
+ * test window with enough transits, all realisations): host and orbit factor of the
+ * scaling relation, the full S/N limit for comparison, and the depth limit.
+ */
+export function limitRatio(p: Population, sample: BiasSample, years: number, nMin: number): LimitRatio {
+  const { s_thresh, window: [s0, s1] } = p.meta;
+  const sum = { hot: [0, 0, 0, 0, 0], cold: [0, 0, 0, 0, 0] };
+  for (const b of p.meta.blocks) {
+    if (b.sample !== sample) continue;
+    for (let i = b.start; i < b.start + b.n; i++) {
+      const n = nTransits(years, p.P[i]), S = p.S[i];
+      if (n < nMin || S < s0 || S > s1) continue;
+      const a = S > s_thresh ? sum.hot : sum.cold, r = Math.log(p.Rs[i]), noise = 0.5 * Math.log(p.nsr[i]);
+      a[0] += 0.75 * r + 0.125 * Math.log(p.L[i]) + noise;
+      a[1] -= 0.125 * Math.log(S);
+      a[2] += r + noise - 0.25 * Math.log(n * p.T[i]);
+      a[3] += r;
+      a[4]++;
+    }
+  }
+  const q = (k: number) => Math.exp(sum.cold[k] / sum.cold[4] - sum.hot[k] / sum.hot[4]);
+  return { host: q(0), orbit: q(1), limit: q(2), depth: q(3) };
 }
 
 // ── Worked example: one planet around one host ──────────────────────────────
