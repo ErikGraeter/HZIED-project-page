@@ -92,10 +92,10 @@ export default function BiasPage() {
       <main>
         <section className="section bias-top" aria-labelledby="bias-title">
           <header className="bias-head">
-            <h1 id="bias-title">Selection bias of the radius test</h1>
+            <h1 id="bias-title">Selection bias of the HZIED radius test</h1>
             <p className="lede">
-              None of these simulated planets has a steam atmosphere. The detection criteria alone can still give the hot
-              and the cold planets different mean radii.
+              Simulated transiting planets around PLATO targets (P1, P4, P5 in LOPS2) without steam atmospheres. The page
+              shows how the detection criteria change the mean radii of hot and cold planets.
             </p>
           </header>
           {!pop || !src || !sum ? <div className="bias-wait" role="status">{error || 'Loading the population'}</div> : (
@@ -112,8 +112,8 @@ export default function BiasPage() {
                 </div>
                 <BiasPlot pop={src} planets={planets} summary={sum} cuts={later} stage={stage} windowOnly={shown.flux} rockyOnly={shown.mass} binned={binned} tracers={tracers!} samples={samples} />
                 <figcaption>
-                  <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
-                  {stage === 'both' && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
+                  <span><i className="lg-dot" style={{ background: 'var(--dot)' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
+                  {stage === 'both' && <span><i className="lg-dot" style={{ background: 'var(--dot-lost)' }} /> transiting, not detected</span>}
                   {stage !== 'after' && <span><i className="lg-dash" style={{ borderColor: 'var(--hot-soft)' }} /><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> mean of the population, hot and cold</span>}
                   {stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean of the detected planets, hot and cold</span>}
                   {binned && shown.mass && stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--warm-white)' }} /> calculated from (23)</span>}
@@ -234,7 +234,7 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
   return (
     <>
       <section className="section bias-text" aria-labelledby="bias-detect">
-        <h2 id="bias-detect">When a planet counts as detected</h2>
+        <h2 id="bias-detect">Detection criteria</h2>
         <div className="prose">
           <h3>Transit depth</h3>
           <p>A planet of radius <M>{Rp}</M> blocks a fraction of the stellar disc that depends only on the radius ratio. The depth cut uses this geometric depth.</p>
@@ -249,62 +249,62 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
           <p>with <M>{row(i('k'), o('='), Rp, o('/'), Rst)}</M>, impact parameter <M>{i('b')}</M>, semi-major axis <M>{i('a')}</M>, inclination <M>{i('i')}</M>, eccentricity <M>{i('e')}</M> and argument of periastron <M>{i('ω')}</M>.</p>
 
           <h3>Signal-to-noise ratio</h3>
-          <p>The S/N is the one of the simulation pipeline. Because of limb darkening, a planet in front of the centre of the star blocks more light than (1). With linear limb darkening (coefficient <M>{row(i('u'), o('='), n('0.6'))}</M>) the depth in mid-transit is <M>{row(i('δ'), Dfun)}</M> with</p>
+          <p>The S/N is calculated as in the simulation pipeline. With linear limb darkening (coefficient <M>{row(i('u'), o('='), n('0.6'))}</M>) the depth in mid-transit is <M>{row(i('δ'), Dfun)}</M> with</p>
           <Eq num="4a">{row(Dfun, o('='), frac(row(n(1), o('−'), i('u'), paren(n(1), o('−'), sqrt(n(1), o('−'), sup(i('b'), n(2))))), row(n(1), o('−'), i('u'), o('/'), n(3))), gap, i('D'), '<mo stretchy="false">(</mo>', n(0), '<mo stretchy="false">)</mo>', o('='), n('1.25'))}</Eq>
           <p>The PLATO Input Catalogue lists a noise-to-signal ratio NSR for every star, the photometric noise in ppm after one hour of observation. It includes random and systematic noise at the beginning of the mission. The noise averages down with the square root of the time observed in transit. This time is <M>{row(i('η'), Ntr, T14)}</M>, where <M>{row(i('η'), o('='), n('0.93'))}</M> is the usable fraction of the data:</p>
           <Eq num="4b">{row(SN, o('='), frac(row(i('δ'), Dfun), NSR), sqrt(i('η'), Ntr, frac(T14, row(n(1), unit('h')))), o('≥'), qmin)}</Eq>
-          <p>No term in (4b) limits the S/N for many transits. It grows with <M>{sqrt(Ntr)}</M>. Systematic errors that are common to all transits limit the precision of the measured radius, but they do not prevent a detection. The default threshold is 7.1. The depth cut ignores the noise. Besides the transit requirement (2), it asks only for</p>
+          <p>The S/N increases with <M>{sqrt(Ntr)}</M> without an upper limit. Systematic errors common to all transits affect the radius precision and are not part of (4b). The default threshold is 7.1. The depth cut does not depend on the noise. In addition to the transit requirement (2), it requires</p>
           <Eq num={5}>{row(i('δ'), o('≥'), dmin)}</Eq>
         </div>
       </section>
 
       <section className="section bias-text" aria-labelledby="bias-limit">
-        <h2 id="bias-limit">The smallest detectable planet</h2>
+        <h2 id="bias-limit">Radius limits</h2>
         <div className="prose">
-          <p>Both cuts can be solved for the planet radius. Every star and orbit then has a radius limit, and planets below it drop out of the plot.</p>
+          <p>Both criteria can be solved for the planet radius. Each star and orbit has a radius limit. Planets below it are not detected.</p>
           <h3>Depth cut</h3>
           <Eq num={6}>{row(Rdepth, o('='), Rst, sqrt(dmin), o('='), n(0.77), sub(i('R'), o('⊕')), frac(Rst, sub(i('R'), o('☉'))), sqrt(frac(dmin, row(n(50), unit('ppm')))))}</Eq>
-          <p>The limit contains the stellar radius and nothing else. Orbit, observing time and brightness enter only through the transit requirement (2), so a longer survey does not recover a planet that is too shallow.</p>
+          <p>The limit depends only on the stellar radius. Orbit and observing time enter through the transit requirement (2). A longer survey does not lower the limit.</p>
           <h3>S/N cut</h3>
           <Eq num={7}>{row(Rsn, o('='), Rst, sup(paren(frac(row(qmin, NSR), row(Dfun))), n('1/2')), sup(paren(i('η'), Ntr, frac(T14, row(n(1), unit('h')))), row(o('−'), n('1/4'))))}</Eq>
-          <p>To see how this depends on the flux, take the mean number of transits, <M>{row(Ntr, o('≈'), i('T'), o('/'), i('P'))}</M>, and a circular orbit. The total time in transit is then the observing time multiplied by the fraction of the orbit spent in front of the star,</p>
+          <p>For the mean number of transits, <M>{row(Ntr, o('≈'), i('T'), o('/'), i('P'))}</M>, and a circular orbit, the total time in transit is the observing time multiplied by the fraction of the orbit in transit,</p>
           <Eq num={8}>{row(Ntr, T14, o('≈'), frac(i('T'), i('π')), '<mspace width="0.2em"/>', frac(Rst, i('a')), sqrt(sup(row(o('('), n(1), o('+'), i('k'), o(')')), n(2)), o('−'), sup(i('b'), n(2))))}</Eq>
-          <p>and the absorbed flux fixes the orbital distance, with 238 W m⁻² for the Earth (global mean, albedo 0.3):</p>
+          <p>The orbital distance follows from the absorbed flux, with 238 W m⁻² for the Earth (global mean, albedo 0.3):</p>
           <Eq num={9}>{row(Sabs, o('='), n(238), unit('W m⁻²'), frac(row(Lst, o('/'), sub(i('L'), o('☉'))), sup(row(o('('), i('a'), o('/'), unit('au'), o(')')), n(2))))}</Eq>
           <p>Inserting (8) and (9) into (7) gives</p>
           <Eq num={10}>{row(Rsn, o('∝'), `<munder><munder accentunder="true">${row(pow(Rst, '3/4'), pow(Lst, '1/8'), pow(NSR, '1/2'))}<mo stretchy="true">⏟</mo></munder><mtext>host star</mtext></munder>`, '<mspace width="0.5em"/>', `<munder><munder accentunder="true">${sup(Sabs, row(o('−'), n('1/8')))}<mo stretchy="true">⏟</mo></munder><mtext>orbit</mtext></munder>`, '<mspace width="0.5em"/>', sup(i('T'), row(o('−'), n('1/4'))), '<mspace width="0.3em"/>', Q12)}</Eq>
-          <p>The stellar mass cancels. The exponents are small for the orbit and the observing time: from 2000 to 100 W m⁻² the limit rises by a factor of 1.45, and doubling the observing time lowers it by 16 %.</p>
+          <p>The stellar mass cancels. From 2000 to 100 W m⁻² the limit increases by a factor of 1.45. Doubling the observing time lowers it by 16 %.</p>
           <h3>Transit requirement</h3>
           <p>Condition (2) means <M>{row(i('P'), o('≤'), i('T'), o('/'), Nmin)}</M>. With Kepler's third law and (9) this is a lower limit on the flux,</p>
           <Eq num={11}>{row(Sabs, o('≥'), n(238), unit('W m⁻²'), frac(row(Lst, o('/'), sub(i('L'), o('☉'))), sup(row(o('('), Mst, o('/'), sub(i('M'), o('☉')), o(')')), n('2/3'))), sup(paren(frac(row(Nmin, o('×'), n(1), unit('yr')), i('T'))), n('4/3')))}</Eq>
-          <p>It does not depend on the planet radius. After two years with three transits, a star like the Sun shows only planets above 409 W m⁻², all of them on the hot side. After four years the limit is 162 W m⁻².</p>
-          <h3>Threshold in S/N, with all parameters</h3>
+          <p>It does not depend on the planet radius. After two years with three transits, the limit for a star like the Sun is 409 W m⁻², which excludes the cold side. After four years it is 162 W m⁻².</p>
+          <h3>S/N threshold as a function of all parameters</h3>
           <p>The total time in transit (8) depends on <M>{row(Rst, o('/'), i('a'))}</M>. With <M>{row(Lst, o('∝'), sup(Rst, n(2)), sup(Teff, n(4)))}</M>, the flux (9) fixes this ratio without the stellar radius:</p>
           <Eq num="12a">{row(frac(Rst, i('a')), o('∝'), frac(sup(Sabs, n('1/2')), sup(Teff, n(2))), gap, t('and'), gap, Ntr, T14, o('∝'), i('T'), frac(sup(Sabs, n('1/2')), sup(Teff, n(2))), sup(row(o('('), n(1), o('−'), sup(i('b'), n(2)), o(')')), n('1/2')))}</Eq>
-          <p>A colder planet, or a hotter star at the same flux, means a wider orbit and less time in front of the star. With (1) and (4b) the condition for a detection becomes</p>
+          <p>Lower flux, or a higher stellar temperature at the same flux, corresponds to a larger <M>{row(i('a'), o('/'), Rst)}</M> and less time in transit. With (1) and (4b) the detection condition is</p>
           <Eq num="12b">{`<mtable displaystyle="true" columnalign="left" rowspacing="0.9em"><mtr><mtd>${row(SN, o('≈'), n('5.88'), gapS, pw(rel(Rp, sub(i('R'), o('⊕'))), '2'), gapS, under(row(pwm(rel(Rst, sub(i('R'), o('☉'))), '2'), pwm(rel(Teff, row(n(5778), unit('K'))), '1'), pwm(rel(NSR, row(n(129), unit('ppm'))), '1')), 'host star'))}</mtd></mtr><mtr><mtd>${row('<mspace width="3em"/>', o('×'), under(row(pw(rel(Sabs, row(n(280), unit('W m⁻²'))), '1/4'), sup(row(o('('), n(1), o('−'), sup(i('b'), n(2)), o(')')), n('1/4')), Db), 'orbit'), o('×'), under(pw(rel(i('T'), row(n(4), unit('yr'))), '1/2'), 'survey'), o('≥'), qmin)}</mtd></mtr></mtable>`}</Eq>
           <p>Solved for the planet radius, the smallest detectable planet is</p>
           <Eq num="12c">{`<mtable displaystyle="true" columnalign="left" rowspacing="0.9em"><mtr><mtd>${row(Rsn, o('≈'), n('1.10'), unit('R⊕'), gapS, under(row(rel(Rst, sub(i('R'), o('☉'))), pw(rel(Teff, row(n(5778), unit('K'))), '1/2'), pw(rel(NSR, row(n(129), unit('ppm'))), '1/2')), 'host star'))}</mtd></mtr><mtr><mtd>${row('<mspace width="3em"/>', o('×'), under(row(pwm(rel(Sabs, row(n(280), unit('W m⁻²'))), '1/8'), pwm(row(o('('), n(1), o('−'), sup(i('b'), n(2)), o(')')), '1/8'), pwm(Db, '1/2')), 'orbit'), o('×'), under(pwm(rel(i('T'), row(n(4), unit('yr'))), '1/4'), 'survey'), o('×'), under(pw(rel(qmin, n('7.1')), '1/2'), 'threshold'))}</mtd></mtr></mtable>`}</Eq>
 
-          <p>Without reference values, and with the limb darkening (4a) written out, the same limit is</p>
+          <p>With all constants written out, the limit is</p>
           <Eq num="12d">{`<mtable displaystyle="true" columnalign="left" rowspacing="0.9em"><mtr><mtd>${row(Rsn, o('≈'), Rst, gapS, under(sup(brack(qmin, NSR, gapS, frac(row(n(1), o('−'), i('u'), o('/'), n(3)), row(n(1), o('−'), i('u'), paren(n(1), o('−'), sqrt(n(1), o('−'), sup(i('b'), n(2))))))), n('1/2')), 'threshold, noise, limb darkening'))}</mtd></mtr><mtr><mtd>${row('<mspace width="3em"/>', o('×'), under(sup(brack(frac(row(i('π'), o('×'), n(1), unit('h')), row(i('η'), i('T'))), gapS, frac(row(n(1), unit('au')), sub(i('R'), o('☉'))), pw(rel(Teff, row(n(5778), unit('K'))), '2'), pw(rel(row(n(238), unit('W m⁻²')), Sabs), '1/2'), frac(n(1), sqrt(n(1), o('−'), sup(i('b'), n(2))))), n('1/4')), 'total time in transit'))}</mtd></mtr></mtable>`}</Eq>
           <p>Here NSR is a plain number (129 ppm is 129 × 10⁻⁶), <M>{i('T')}</M> is in hours and <M>{row(n(1), unit('au'), o('/'), sub(i('R'), o('☉')), o('='), n(215))}</M>. For the Sun at 280 W m⁻², four years and a central transit, the first bracket contributes 0.0271 and the second 0.372. This gives <M>{row(n('0.0101'), gapS, sub(i('R'), o('☉')), o('='), n('1.10'), unit('R⊕'))}</M>, the prefactor of (12c). Equations (12b) to (12d) use the mean number of transits <M>{row(i('T'), o('/'), i('P'))}</M>, circular orbits and planets much smaller than the star. The simulation uses (7) with the values of each planet.</p>
 
-          <h3>Threshold in transit depth, with all parameters</h3>
+          <h3>Depth threshold as a function of all parameters</h3>
           <p>The depth (1) contains only the two radii, and the condition is</p>
           <Eq num="13a">{row(i('δ'), o('='), n('83.9'), unit('ppm'), gapS, pw(rel(Rp, sub(i('R'), o('⊕'))), '2'), gapS, under(pwm(rel(Rst, sub(i('R'), o('☉'))), '2'), 'host star'), o('≥'), dmin)}</Eq>
           <p>Solved for the planet radius, this is (6):</p>
           <Eq num="13b">{row(Rdepth, o('='), n('0.77'), unit('R⊕'), gapS, under(rel(Rst, sub(i('R'), o('☉'))), 'host star'), o('×'), under(pw(rel(dmin, row(n(50), unit('ppm'))), '1/2'), 'threshold'))}</Eq>
-          <p>Temperature, noise, flux and observing time are missing here. The two criteria share the factor <M>{Rst}</M>, because the same planet blocks a larger fraction of a smaller star. Only the S/N threshold has an orbit term.</p>
+          <p>Stellar temperature, noise, flux and observing time do not enter. Both limits are proportional to <M>{Rst}</M>. Only the S/N limit has an orbit term.</p>
 
-          <h3>Transit requirement for both thresholds</h3>
+          <h3>Transit requirement as a function of all parameters</h3>
           <p>Condition (11) applies in addition to either threshold. In the same form it is</p>
           <Eq num={14}>{row(Sabs, o('≥'), n(162), unit('W m⁻²'), gapS, pw(rel(Rst, sub(i('R'), o('☉'))), '2'), pw(rel(Teff, row(n(5778), unit('K'))), '4'), pwm(rel(Mst, sub(i('M'), o('☉'))), '2/3'), pw(rel(Nmin, n(3)), '4/3'), pwm(rel(i('T'), row(n(4), unit('yr'))), '4/3'))}</Eq>
-          <p>It contains no planet radius, so it does not favour any size. It decides which stars can show cold planets at all, and large hot stars drop out first. The figure shows the three conditions for three stars. Planets below a line are lost.</p>
+          <p>The condition does not depend on the planet radius. It determines which stars contribute cold planets. The figure shows the three conditions for three stars. Planets below a line are not detected.</p>
         </div>
         <LimitPlot cuts={cuts} rsun={pop.meta.rsun_in_rearth} />
         <div className="prose">
-          <p>The solid lines rise towards the cold side (orbit). At the same flux the lines of larger stars lie higher (host star), and they end at a higher flux (transit requirement). The table gives the exponent of each parameter and the factor by which it changes the typical S/N limit from the hot to the cold side. A factor above 1 removes more small planets on the cold side, a factor below 1 removes more on the hot side.</p>
+          <p>The S/N limit increases towards lower flux (orbit term). At fixed flux it is higher for larger stars (host star term), and their lines end at a higher flux (transit requirement). The table lists the exponent of each parameter and the factor by which it changes the mean S/N limit from the hot to the cold side.</p>
         </div>
         <div className="table-scroll">
           <table className="prov bias-table bias-ratio">
@@ -331,7 +331,7 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
           </table>
         </div>
         <div className="prose bias-after">
-          <p>In P4 the hot and cold planets have the same kind of host. Only the flux factor of 1.33 remains, and the cold side loses more small planets. In P5 after four years the cold hosts are smaller (0.64), slightly cooler (0.95) and slightly less noisy (0.98). Together these factors outweigh the flux factor of 1.25. For the depth cut only the first row counts: 1.00 in P4, where nothing changes, and 0.64 in P5, where the hot side has the higher limit.</p>
+          <p>In P4 the host stars of hot and cold planets are alike, and only the flux factor of 1.33 differs from 1. In P5 after four years the stellar radius contributes 0.64, the temperature 0.95 and the noise 0.98. With the flux factor of 1.25 the product is 0.75. For the depth limit only the stellar radius applies: 1.00 in P4 and 0.64 in P5.</p>
         </div>
         <div className="table-scroll">
           <table className="prov bias-table">
@@ -354,37 +354,37 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
       </section>
 
       <section className="section bias-text" aria-labelledby="bias-who">
-        <h2 id="bias-who">Which planets are lost, and what happens to the mean</h2>
+        <h2 id="bias-who">Effect on the mean radius</h2>
         <div className="prose">
-          <h3>The population</h3>
+          <h3>Population</h3>
           <p>Radii and periods of the simulated planets follow the occurrence rates of <a href="https://doi.org/10.3847/1538-3881/ac8fea" target="_blank" rel="noopener">Bergsten et al. (2022)</a>, derived from Kepler planets. The radius test uses planets of 0.5 to 5 M⊕, which have radii between <M>{row(Ra, o('='), n(0.87))}</M> and <M>{row(Rb, o('='), n(1.66), unit('R⊕'))}</M>. These planets lie below the radius valley, where the Bergsten et al. rates are proportional to <M>{row(n(1), o('/'), i('R'))}</M> for every period and stellar mass. Their radius distribution is therefore the same for every star and orbit, and so also for hot and cold planets:</p>
           <Eq num={15}>{row(fR, o('='), frac(n(1), row(i('R'), t('ln'), o('&#8289;'), o('('), Rb, o('/'), Ra, o(')'))), gap, t('for'), gap, Ra, o('≤'), i('R'), o('≤'), Rb)}</Eq>
-          <p>The radii are not uniformly distributed. Small planets are more common, and the density at 0.87 R⊕ is 1.9 times that at 1.66 R⊕. Only in <M>{row(t('log'), o('&#8289;'), '<mspace width="0.15em"/>', i('R'))}</M> is the distribution uniform. The selection bias does not need a particular shape of <M>{fR}</M>. It is enough that the shape is the same on both sides, which gives the same mean radius in the population:</p>
+          <p>The distribution is uniform in <M>{row(t('log'), o('&#8289;'), '<mspace width="0.15em"/>', i('R'))}</M>, not in <M>{i('R')}</M>. The density at 0.87 R⊕ is 1.9 times that at 1.66 R⊕. The mean radius in the population is the same on both sides:</p>
           <Eq num={16}>{row(avg('hot'), o('='), avg('cold'), o('='), row(o('∫'), i('R'), fR, dR), o('='), frac(row(Rb, o('−'), Ra), row(t('ln'), o('&#8289;'), o('('), Rb, o('/'), Ra, o(')'))), o('='), n('1.22'), unit('R⊕'), o('≡'), i('μ'))}</Eq>
-          <p>The simulated planets agree with this. All transiting planets of 0.5 to 5 M⊕ in the test window have a mean radius of 1.223 ± 0.001 R⊕ on the hot side and 1.224 ± 0.002 R⊕ on the cold side (P1, P4 and P5, 100 realisations). Grazing transits are excluded. The figure shows five of the realisations. Plotted against the absorbed flux, they show no step at the threshold. The right panel shows the planets of this population that the survey detects. The value in brackets is the bias calculated below; the rest of the difference is statistical scatter.</p>
+          <p>In the simulation, all transiting planets of 0.5 to 5 M⊕ between 10 and 2000 W m⁻² have a mean radius of 1.223 ± 0.001 R⊕ on the hot side and 1.224 ± 0.002 R⊕ on the cold side (P1, P4 and P5, 100 realisations). Grazing transits are excluded. The figure shows five realisations as a function of absorbed flux: the population on the left, the detected planets on the right. The population has no step at the threshold. The value in brackets is the bias calculated from (19).</p>
         </div>
-        <FluxStep pop={pop} cuts={cuts} />
+        <FluxStep pop={pop} tracers={tracers} cuts={cuts} />
         <div className="prose bias-after">
 
-          <h3>Detected by the survey</h3>
-          <p>The survey keeps a planet if its radius exceeds the limit of its star and orbit. The completeness <M>{CR}</M> is the fraction of stars and orbits on one side whose limit lies below <M>{i('R')}</M>. The detected planets then follow <M>{row(fR, CR)}</M>, with the mean</p>
+          <h3>Detected planets</h3>
+          <p>A planet is detected if its radius exceeds the limit of its star and orbit. The completeness <M>{CR}</M> is the fraction of stars and orbits on one side whose limit lies below <M>{i('R')}</M>. The detected planets then follow <M>{row(fR, CR)}</M>, with the mean</p>
           <Eq num={17}>{row(avg('det'), o('='), frac(row(o('∫'), i('R'), fR, CR, dR), row(o('∫'), fR, CR, dR)))}</Eq>
-          <p>The transit requirement (2) does not depend on the radius. It multiplies <M>{i('C')}</M> by a constant that cancels in (17), and affects the mean only through the choice of stars that remain on each side. Subtracting the original mean <M>{i('μ')}</M> gives the shift caused by the survey:</p>
+          <p>The transit requirement (2) does not depend on the radius. It multiplies <M>{i('C')}</M> by a constant that cancels in (17), and affects the mean only through the stars that remain on each side. The shift relative to the population mean <M>{i('μ')}</M> is</p>
           <Eq num={18}>{row(avg('det'), o('−'), i('μ'), o('='), frac(row(o('∫'), o('('), i('R'), o('−'), i('μ'), o(')'), fR, CR, dR), row(o('∫'), fR, CR, dR)), o('='), frac(row(t('Cov'), o('('), i('R'), o(','), i('C'), o(')')), row(o('⟨'), i('C'), o('⟩'))))}</Eq>
-          <p>Covariance and mean are taken over <M>{fR}</M>. Large planets are easier to detect, so <M>{i('C')}</M> never decreases with <M>{i('R')}</M>, the covariance cannot be negative, and the survey can only raise the mean. Each side has its own completeness, and <M>{i('μ')}</M> cancels in the difference:</p>
+          <p>Covariance and mean are taken over <M>{fR}</M>. <M>{i('C')}</M> does not decrease with <M>{i('R')}</M>. The covariance is therefore not negative, and the mean radius of the detected planets is at least <M>{i('μ')}</M>. The difference between the two sides is</p>
           <Eq num={19}>{row(t('Δ'), i('R'), o('='), under(frac(cov('hot'), row(o('⟨'), sub(i('C'), t('hot')), o('⟩'))), 'shift of the hot mean'), o('−'), under(frac(cov('cold'), row(o('⟨'), sub(i('C'), t('cold')), o('⟩'))), 'shift of the cold mean'))}</Eq>
-          <p>This is the selection bias. Since <M>{fR}</M> is the same on both sides, only the difference between the two completeness curves can produce it. Equal radii before the survey give equal radii after it if the two completeness curves are proportional to each other. Otherwise the two means generally shift by different amounts.</p>
+          <p>Equation (19) is the selection bias. It vanishes if the two completeness curves are proportional to each other.</p>
         </div>
         <BeforeAfter pop={tracers} cuts={cuts} />
         <div className="prose bias-after">
-          <p>After four years with S/N ≥ 7.1 the distribution looks almost flat. The small planets are still more common in the population, but <M>{CR}</M> rises roughly as fast as <M>{fR}</M> falls, so the survey detects a smaller fraction of them.</p>
-          <h3>Which side shifts more</h3>
-          <p>If all stars and orbits of one side had the same limit <M>{Rm}</M> between <M>{Ra}</M> and <M>{Rb}</M>, the completeness would jump from 0 to 1 at this radius, and (15) and (17) would give</p>
+          <p>For S/N ≥ 7.1 and four years the distribution of detected planets is nearly flat, because <M>{CR}</M> increases about as fast as <M>{fR}</M> decreases.</p>
+          <h3>Radius limit and mean radius</h3>
+          <p>If all stars and orbits of one side had the same limit <M>{Rm}</M> between <M>{Ra}</M> and <M>{Rb}</M>, the completeness would be a step function, and (15) and (17) would give</p>
           <Eq num={20}>{row(avg('det'), o('='), frac(row(Rb, o('−'), Rm), row(t('ln'), o('&#8289;'), o('('), Rb, o('/'), Rm, o(')'))))}</Eq>
-          <p>This grows with the limit: 1.22 R⊕ for a limit of 0.87 R⊕, 1.30 R⊕ for 1.0 R⊕ and 1.47 R⊕ for 1.3 R⊕. The side with the higher limit ends up with the larger mean. In the population the limits are spread over a range of radii, so the completeness curves in the figure rise gradually. Stars and orbits with a limit above <M>{Rb}</M> lose all their planets and no longer contribute to the mean.</p>
-          <p>Dividing the limit of a cold planet by that of a hot planet removes the observing time and the threshold:</p>
+          <p>The mean increases with the limit: 1.22 R⊕ for a limit of 0.87 R⊕, 1.30 R⊕ for 1.0 R⊕ and 1.47 R⊕ for 1.3 R⊕. In the population the limits cover a range of radii. Stars and orbits with a limit above <M>{Rb}</M> have no detected planets and do not contribute to the mean.</p>
+          <p>In the ratio of the limits of a cold and a hot planet, the observing time and the threshold cancel:</p>
           <Eq num={21}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), t('S/N')), subsup(i('R'), row(t('min'), o(','), t('hot')), t('S/N'))), o('≈'), under(frac(sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('cold')), sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('hot'))), 'host star'), o('×'), under(sup(paren(frac(sub(i('S'), t('hot')), sub(i('S'), t('cold')))), n('1/8')), 'orbit'))}</Eq>
-          <p>A ratio above 1 raises the limit of the cold side and favours large cold planets. A ratio below 1 favours large hot planets. The orbit factor is always above 1 because <M>{row(sub(i('S'), t('hot')), o('>'), sub(i('S'), t('cold')))}</M>. The host factor falls below 1 when the cold planets orbit smaller stars. For the depth cut, (6) leaves only the stellar radii:</p>
+          <p>For a ratio above 1 the limit is higher on the cold side. The orbit factor is always above 1 because <M>{row(sub(i('S'), t('hot')), o('>'), sub(i('S'), t('cold')))}</M>. The host factor is below 1 if the cold planets orbit smaller stars. For the depth limit (6) the ratio is</p>
           <Eq num={22}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), i('δ')), subsup(i('R'), row(t('min'), o(','), t('hot')), i('δ'))), o('='), frac(sub(i('R'), row(o('★'), o(','), t('cold'))), sub(i('R'), row(o('★'), o(','), t('hot')))))}</Eq>
         </div>
         <div className="table-scroll">
@@ -399,12 +399,12 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
           </table>
         </div>
         <div className="prose bias-after">
-          <h3>The orbit favours large cold planets</h3>
-          <p>Around a given star, cold planets have longer periods and spend less total time in transit, so their radius limit is higher. More small planets are lost on the cold side and the cold mean rises more. P4 shows this case, because its hot and cold planets orbit M dwarfs of the same size: the host factor is 0.99 after four years, the orbit factor 1.33, and (19) gives ΔR = −0.03 R⊕. The depth cut has no orbit term. At 50 ppm its limit for these stars is about 0.4 R⊕, below the smallest planet of the test, and ΔR stays at zero.</p>
-          <h3>The host star favours large hot planets</h3>
-          <p>In P5 the two sides have different hosts. According to (11), a short survey finds cold planets only around stars of low luminosity, which are small. After four years the median host radius in P5 is 0.83 R☉ on the cold side and 1.38 R☉ on the hot side. The depth cut then removes more small planets on the hot side and gives ΔR = +0.07 R⊕, the same sign as the real effect of steam atmospheres.</p>
-          <p>For the S/N cut the host factor of 0.60 outweighs the orbit factor of 1.25, but ΔR is only +0.01 R⊕. The limit exceeds <M>{Rb}</M> for 40 % of the hot stars and orbits and for 9 % of the cold ones. They drop out completely, and the limits of those that remain are similar on both sides.</p>
-          <p>With longer observation, cold planets around larger stars reach three transits as well. After 16.5 years the host radii are nearly equal (1.40 and 1.46 R☉), the host factor rises to 0.95, and the orbit term makes ΔR slightly negative for the S/N cut.</p>
+          <h3>Orbit term</h3>
+          <p>For a given star, the total time in transit decreases with decreasing flux, and the radius limit is higher on the cold side. In P4 the hot and cold planets orbit M dwarfs of the same size. After four years the host factor is 0.99 and the orbit factor 1.33, and (19) gives ΔR = −0.03 R⊕. The depth limit has no orbit term. At 50 ppm it is about 0.4 R⊕ for these stars, below the smallest radius of the test, and ΔR = 0.</p>
+          <h3>Host star term</h3>
+          <p>In P5 the host stars differ between the two sides. According to (11), short surveys detect cold planets only around stars of low luminosity, which are small. After four years the median host radius in P5 is 0.83 R☉ on the cold side and 1.38 R☉ on the hot side. The depth limit is therefore higher on the hot side, and ΔR = +0.07 R⊕. Radius inflation by steam atmospheres has the same sign.</p>
+          <p>For the S/N cut the host factor is 0.60, the orbit factor 1.25 and ΔR = +0.01 R⊕. The limit exceeds <M>{Rb}</M> for 40 % of the hot stars and orbits and for 9 % of the cold ones. These do not contribute, and the remaining limits are similar on both sides.</p>
+          <p>For longer surveys, cold planets around larger stars also reach three transits. After 16.5 years the median host radii are 1.40 R☉ (cold) and 1.46 R☉ (hot), the host factor is 0.95, and ΔR = −0.02 R⊕ for the S/N cut.</p>
         </div>
         <div className="bias-tables">
           <div className="table-scroll">
@@ -427,19 +427,19 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
           </div>
         </div>
         <div className="prose">
-          <h3>Mean radius at each flux</h3>
-          <p>The two means above average over a wide range of fluxes. The same equations also give the mean at a single flux (button "30 bins in S" in the plot at the top). Consider all stars and orbits <M>{i('j')}</M> near the flux <M>{i('S')}</M> that show enough transits. Each has a radius limit from (6) or (7), and only radii between <M>{Ra}</M> and <M>{Rb}</M> occur:</p>
+          <h3>Mean radius as a function of flux</h3>
+          <p>The same equations give the mean radius at a given flux (option "30 bins in S" in the first figure). The sum runs over all stars and orbits <M>{i('j')}</M> near the flux <M>{i('S')}</M> with enough transits, with the radius limits from (6) or (7) restricted to the range <M>{Ra}</M> to <M>{Rb}</M>:</p>
           <Eq num={23}>{row(sub(row(o('⟨'), i('R'), o('⟩')), t('det')), atS, o('='), frac(row(sub(o('∑'), i('j')), o('('), Rb, o('−'), xj, o(')')), row(sub(o('∑'), i('j')), t('ln'), o('&#8289;'), o('('), Rb, o('/'), xj, o(')'))), gap, xj, o('='), t('min'), o('&#8289;'), o('('), t('max'), o('&#8289;'), o('('), sub(i('R'), row(t('min'), o(','), i('j'))), o(','), Ra, o(')'), o(','), Rb, o(')'))}</Eq>
-          <p>This is (17) with the distribution (15) inserted. A star and orbit with a low limit, <M>{row(xj, o('='), Ra)}</M>, contributes all its planets and leaves the mean at 1.22 R⊕. With a limit between <M>{Ra}</M> and <M>{Rb}</M> its small planets are missing and the mean rises. With <M>{row(xj, o('='), Rb)}</M> it contributes nothing. No term can lower the mean, so the detected planets lie above the population at every flux.</p>
-          <p>How the limit changes with flux follows from (10). With the host term <M>{row(i('H'), o('='), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')))}</M>,</p>
+          <p>Equation (23) follows from (15) and (17). For <M>{row(xj, o('='), Ra)}</M> all planets are detected and the mean is 1.22 R⊕. For <M>{row(xj, o('='), Rb)}</M> none are detected. In between, the mean increases with <M>{xj}</M>.</p>
+          <p>The dependence of the limit on flux follows from (10). With the host term <M>{row(i('H'), o('='), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')))}</M> it is</p>
           <Eq num={24}>{row(frac(row(dln, Rsn), row(dln, i('S'))), o('='), under(row(o('−'), frac(n(1), n(8))), 'orbit'), o('+'), under(frac(row(dln, i('H')), row(dln, i('S'))), 'host star'), gap, frac(row(dln, Rdepth), row(dln, i('S'))), o('='), under(frac(row(dln, Rst), row(dln, i('S'))), 'host star'))}</Eq>
-          <p>Around one star the S/N limit rises by 33 % when the flux drops by a factor of ten. The stars change with flux as well, and this works in the opposite direction: the highest fluxes are reached mainly around large, luminous stars, so <M>{i('H')}</M> grows with <M>{i('S')}</M>.</p>
-          <p>For S/N ≥ 7.1 and four years, the orbit wins down to about 700 W m⁻². The typical limit rises and the mean increases slowly from 1.27 to 1.29 R⊕. Below that, the transit requirement (11) removes the large stars, <M>{i('H')}</M> falls faster and compensates the orbit. The mean stays between 1.28 and 1.30 R⊕ on both sides of 280 W m⁻², without a step.</p>
-          <p>For the depth cut only the stellar radius counts. Its median falls from 1.7 R☉ above 100k W m⁻² to 0.5 R☉ below 100 W m⁻², and the mean radius follows from 1.34 R⊕ down to the population value of 1.22 R⊕. Most of the last decrease comes from the transit requirement, which removes the large stars within a narrow flux range. After four years this range is about 200 to 800 W m⁻² and includes the threshold, so the curve drops from 1.28 to 1.22 R⊕ there and resembles the step expected from steam atmospheres.</p>
-          <p>The two can be told apart by the observing time. According to (11) the flux of the drop scales as <M>{sup(i('T'), row(o('−'), n('4/3')))}</M>. It lies near 1000 W m⁻² after two years, near 400 W m⁻² after four and near 150 W m⁻² after 8.5 years. The runaway greenhouse threshold does not move.</p>
-          <p>The selection bias is therefore a trend with flux that is not tied to the threshold. The radius test turns it into a difference, because it compares the averages of this curve over the two sides:</p>
+          <p>For a given star the S/N limit increases by 33 % per factor of ten in decreasing flux. The host term has the opposite trend, because planets at high flux are found mainly around large, luminous stars.</p>
+          <p>For S/N ≥ 7.1 and four years, the mean radius increases from 1.27 R⊕ at high flux to 1.29 R⊕ near 700 W m⁻². At lower flux the transit requirement (11) removes the large stars, and the host term compensates the orbit term. The mean is between 1.28 and 1.30 R⊕ on both sides of 280 W m⁻², without a step.</p>
+          <p>For the depth cut the limit depends only on the stellar radius. Its median decreases from 1.7 R☉ above 100k W m⁻² to 0.5 R☉ below 100 W m⁻², and the mean radius from 1.34 R⊕ to the population value of 1.22 R⊕. After four years the transit requirement removes the large stars between about 800 and 200 W m⁻². The mean radius decreases from 1.28 to 1.22 R⊕ in this range, which includes the threshold. The decrease is similar to the signal of steam atmospheres.</p>
+          <p>According to (11) the flux of this decrease scales as <M>{sup(i('T'), row(o('−'), n('4/3')))}</M>. It is about 1000 W m⁻² after two years, 400 W m⁻² after four years and 150 W m⁻² after 8.5 years. The runaway greenhouse threshold does not depend on the observing time.</p>
+          <p>The radius test compares the averages of this curve over the two sides:</p>
           <Eq num={25}>{row(t('Δ'), i('R'), o('='), frac(row(sub(o('∫'), t('hot')), sub(row(o('⟨'), i('R'), o('⟩')), t('det')), atS, sub(i('n'), t('det')), atS, t('d'), i('S')), row(sub(o('∫'), t('hot')), sub(i('n'), t('det')), atS, t('d'), i('S'))), o('−'), frac(row(sub(o('∫'), t('cold')), sub(row(o('⟨'), i('R'), o('⟩')), t('det')), atS, sub(i('n'), t('det')), atS, t('d'), i('S')), row(sub(o('∫'), t('cold')), sub(i('n'), t('det')), atS, t('d'), i('S'))))}</Eq>
-          <p>Here <M>{row(sub(i('n'), t('det')), atS)}</M> is the number of detected planets per unit flux. ΔR depends on the chosen flux limits for this reason. With 0 to 1M W m⁻² the hot side includes many very hot planets with low limits, its mean falls, and ΔR changes from −0.005 to −0.018 R⊕ for the S/N cut. Steam atmospheres would instead raise the radii only above the threshold.</p>
+          <p>Here <M>{row(sub(i('n'), t('det')), atS)}</M> is the number of detected planets per unit flux. ΔR therefore depends on the flux limits. For the S/N cut and four years it is −0.005 R⊕ for 10 to 2000 W m⁻² and −0.018 R⊕ for 0 to 10⁶ W m⁻².</p>
         </div>
         <div className="table-scroll">
           <table className="prov bias-table bias-ratio">
@@ -454,9 +454,9 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
         </div>
         <div className="prose bias-after">
           <h3>Planets above 5 M⊕</h3>
-          <p>The plot at the top can also show the planets above the radius valley, up to 3.5 R⊕. Their share depends on the period and the stellar mass, so with them the radii already differ before the survey: 2.03 ± 0.01 R⊕ on the hot side and 2.09 ± 0.02 R⊕ on the cold side. A ΔR measured without the mass filter contains this difference in addition to the selection bias.</p>
-          <h3>Simplifications</h3>
-          <p>The population contains the transiting planets that Bioverse places around the P1, P4 and P5 stars in LOPS2, with periods from 2 to 2500 days; beyond 500 days the occurrence rates are extrapolated. The noise is constant in time and starts at its level at the beginning of the mission. Stellar variability and radius measurement errors are not included. The calculated values use the stars and orbits of 100 realisations. For the M dwarfs below 0.56 M☉ the radius valley lies at 1.63 R⊕, slightly below the upper limit of the test; this is neglected in (15). A single realisation has only about 20 detected cold planets of 0.5 to 5 M⊕ after four years, and its ΔR scatters by about 0.05 R⊕, more than the calculated bias of the S/N cut.</p>
+          <p>Without the mass filter the first figure includes planets above the radius valley, up to 3.5 R⊕. Their fraction depends on period and stellar mass. The mean radii of the population then differ: 2.03 ± 0.01 R⊕ (hot) and 2.09 ± 0.02 R⊕ (cold). ΔR without the mass filter contains this difference in addition to the selection bias.</p>
+          <h3>Assumptions</h3>
+          <p>The population contains the transiting planets that Bioverse places around the P1, P4 and P5 stars in LOPS2, with periods from 2 to 2500 days; beyond 500 days the occurrence rates are extrapolated. The noise is constant in time at its beginning-of-life level. Stellar variability and radius measurement errors are not included. The calculated values use the stars and orbits of 100 realisations. For the M dwarfs below 0.56 M☉ the radius valley lies at 1.63 R⊕, slightly below the upper limit of the test; this is neglected in (15). A single realisation has about 20 detected cold planets of 0.5 to 5 M⊕ after four years, and the standard error of its ΔR is about 0.05 R⊕.</p>
         </div>
       </section>
     </>

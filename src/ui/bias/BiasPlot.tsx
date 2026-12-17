@@ -6,8 +6,8 @@ import { scaleLinear, scaleLog } from 'd3-scale';
 import { fluxBins, fluxTrend, type BiasSample, type Cuts, type Planet, type Population, type Summary } from '../../model/selection';
 
 const C = {
-  hot: '#E86A30', cold: '#2F9AD0', hotRGB: '232,106,48', coldRGB: '47,154,208',
-  ink: '#E9EDF4', ink2: 'rgba(233,237,244,0.74)', muted: 'rgba(233,237,244,0.52)', grid: 'rgba(255,255,255,0.065)',
+  hot: '#B2182B', cold: '#2166AC', hotRGB: '178,24,43', coldRGB: '33,102,172',
+  ink: '#111', ink2: '#333', muted: '#555', grid: 'rgba(0,0,0,0.08)',
 };
 const FONT = '"Inter Variable", Inter, system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -73,9 +73,9 @@ export function BiasPlot(props: Props) {
       }
     };
     const many = !!pop.pooled, big = small ? 1.5 : 1.9;
-    if (overlay) dots(false, many ? 0.5 : 1.3, many ? 'rgba(246,206,120,0.22)' : 'rgba(246,206,120,0.5)');
-    else if (showLost) dots(false, many ? 0.5 : big, many ? 'rgba(226,232,242,0.22)' : 'rgba(226,232,242,0.5)');
-    dots(true, many ? 0.5 : big, many ? 'rgba(226,232,242,0.22)' : 'rgba(226,232,242,0.5)');
+    if (overlay) dots(false, many ? 0.5 : 1.3, many ? 'rgba(214,140,30,0.3)' : 'rgba(214,140,30,0.55)');
+    else if (showLost) dots(false, many ? 0.5 : big, many ? 'rgba(60,60,60,0.25)' : 'rgba(60,60,60,0.5)');
+    dots(true, many ? 0.5 : big, many ? 'rgba(60,60,60,0.25)' : 'rgba(60,60,60,0.5)');
     cache.current = { key, canvas };
     return canvas;
   };
@@ -123,26 +123,26 @@ export function BiasPlot(props: Props) {
 
     // threshold and means
     const { s_thresh: st, window: [s0, s1] } = pop.meta;
-    g.strokeStyle = 'rgba(246,236,222,0.85)'; g.setLineDash([6, 5]);
+    g.strokeStyle = '#111'; g.setLineDash([6, 5]);
     g.beginPath(); g.moveTo(x(st), y1); g.lineTo(x(st), y0); g.stroke(); g.setLineDash([]);
     const tag = (s: string, X: number, Y: number, col: string, align: CanvasTextAlign, light = false) => {
       g.font = light ? `500 11.5px ${FONT}` : `600 12.5px ${FONT}`; g.textAlign = align; g.textBaseline = 'bottom';
       const tw = g.measureText(s).width, L = align === 'right' ? X - tw : X;
-      g.fillStyle = 'rgba(5,7,11,0.86)'; g.fillRect(L - 4, Y - 16, tw + 8, 18);
+      g.fillStyle = 'rgba(255,255,255,0.88)'; g.fillRect(L - 4, Y - 16, tw + 8, 18);
       g.fillStyle = col; g.fillText(s, X, Y);
     };
     for (const b of bins) {
       const hot = b.lo >= st - 1e-6, xa = x(b.hi), xb = x(b.lo), xm = (xa + xb) / 2;
       const mark = (v: typeof b.population, col: string, dash: boolean, dx: number) => {
         if (!v.n) return;
-        g.strokeStyle = 'rgba(5,7,11,0.75)'; g.lineWidth = dash ? 3 : 4.5;
+        g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = dash ? 3 : 4.5;
         g.beginPath(); g.moveTo(xa, y(v.mean)); g.lineTo(xb, y(v.mean)); g.stroke();
         g.strokeStyle = col; g.lineWidth = dash ? 1.5 : 2.5; if (dash) g.setLineDash([4, 3]);
         g.beginPath(); g.moveTo(xa, y(v.mean)); g.lineTo(xb, y(v.mean)); g.stroke(); g.setLineDash([]);
         if (Number.isFinite(v.se)) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(xm + dx, y(v.mean - v.se)); g.lineTo(xm + dx, y(v.mean + v.se)); g.stroke(); }
         g.lineWidth = 1;
       };
-      if (showLost) mark(b.population, hot ? '#FFA06A' : '#79C8F2', true, overlay ? -1 : 0);
+      if (showLost) mark(b.population, hot ? C.hot : C.cold, true, overlay ? -1 : 0);
       if (stage !== 'before') mark(b.detected, hot ? C.hot : C.cold, false, overlay ? 1 : 0);
     }
     if (stage !== 'before' && trend.length) {
@@ -157,32 +157,32 @@ export function BiasPlot(props: Props) {
         }
         g.stroke();
       };
-      g.strokeStyle = 'rgba(5,7,11,0.8)'; g.lineWidth = 4; path();
-      g.strokeStyle = '#F6ECDE'; g.lineWidth = 1.8; path(); g.lineWidth = 1;
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 4; path();
+      g.strokeStyle = '#111'; g.lineWidth = 1.8; path(); g.lineWidth = 1;
     }
     if (!binned) for (const [o, a, b, col, rgb, hot] of [[summary.hot, s1, st, C.hot, C.hotRGB, true], [summary.cold, st, s0, C.cold, C.coldRGB, false]] as const) {
       if (showLost && Number.isFinite(o.before.se)) {
-        const Y = y(o.before.mean), light = hot ? '#FFA06A' : '#79C8F2';
-        if (!overlay) { g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), y(o.before.mean + o.before.se), x(b) - x(a), y(o.before.mean - o.before.se) - y(o.before.mean + o.before.se)); }
+        const Y = y(o.before.mean), light = hot ? C.hot : C.cold;
+        if (!overlay) { g.fillStyle = `rgba(${rgb},0.22)`; g.fillRect(x(a), y(o.before.mean + o.before.se), x(b) - x(a), y(o.before.mean - o.before.se) - y(o.before.mean + o.before.se)); }
         g.strokeStyle = light; g.lineWidth = 2; g.setLineDash([7, 4]);
         g.beginPath(); g.moveTo(x(a), Y); g.lineTo(x(b), Y); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
         tag(`population: ${o.before.mean.toFixed(2)}${small ? '' : ' R⊕'}`, x(st) + (hot ? -8 : 8), Y + 22, light, hot ? 'right' : 'left', true);
       }
       if (stage === 'before' || !Number.isFinite(o.seDet)) continue;
       const Yt = y(o.meanDet + o.seDet), Yb = y(o.meanDet - o.seDet);
-      g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), Yt, x(b) - x(a), Yb - Yt);
+      g.fillStyle = `rgba(${rgb},0.22)`; g.fillRect(x(a), Yt, x(b) - x(a), Yb - Yt);
       g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x(a), y(o.meanDet)); g.lineTo(x(b), y(o.meanDet)); g.stroke(); g.lineWidth = 1;
-      tag(`${overlay ? 'detected: ' : '⟨R⟩ = '}${o.meanDet.toFixed(2)}${small ? '' : ' R⊕'}`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? '#FFA06A' : '#79C8F2', hot ? 'right' : 'left');
+      tag(`${overlay ? 'detected: ' : '⟨R⟩ = '}${o.meanDet.toFixed(2)}${small ? '' : ' R⊕'}`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? C.hot : C.cold, hot ? 'right' : 'left');
     }
     g.font = `italic 12px ${FONT}`; g.fillStyle = C.ink2; g.textAlign = 'left'; g.textBaseline = 'bottom';
     g.fillText(`S_thresh = ${st}`, x(st) + 6, y0 - 6);
     if (drag) {
-      g.fillStyle = 'rgba(246,236,222,0.1)'; g.strokeStyle = 'rgba(246,236,222,0.6)';
+      g.fillStyle = 'rgba(0,0,0,0.06)'; g.strokeStyle = 'rgba(0,0,0,0.5)';
       g.fillRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0); g.strokeRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0);
     }
     if (hover) { g.strokeStyle = C.ink; g.beginPath(); g.arc(hover.x, hover.y, 5, 0, 6.2832); g.stroke(); }
     g.restore();
-    g.strokeStyle = 'rgba(255,255,255,0.2)'; g.strokeRect(x0, y1, x1 - x0, y0 - y1);
+    g.strokeStyle = '#111'; g.strokeRect(x0, y1, x1 - x0, y0 - y1);
   });
 
   const at = (e: React.PointerEvent | React.MouseEvent) => {

@@ -7,7 +7,7 @@ const W = 760, H = 330, m = { l: 46, r: 14, t: 14, b: 40 };
 const S0 = 1e5, S1 = 10, Y0 = 0.2, Y1 = 2.2;
 const X = (S: number) => m.l + (Math.log(S0 / S) / Math.log(S0 / S1)) * (W - m.l - m.r);
 const Y = (R: number) => H - m.b - ((Math.min(R, 9) - Y0) / (Y1 - Y0)) * (H - m.t - m.b);
-const COLOR = ['#e8604c', '#f2cf8e', '#9cc9ff'];
+const COLOR = ['#b35806', '#111', '#542788'];
 
 export function LimitPlot({ cuts, rsun }: { cuts: Cuts; rsun: number }) {
   return (
@@ -15,7 +15,7 @@ export function LimitPlot({ cuts, rsun }: { cuts: Cuts; rsun: number }) {
       <div className="chart">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Smallest detectable planet radius versus absorbed flux for an M dwarf, the Sun and a large G star">
           <defs><clipPath id="lim-clip"><rect x={m.l} y={m.t} width={W - m.l - m.r} height={H - m.t - m.b} /></clipPath></defs>
-          <rect x={m.l} width={W - m.l - m.r} y={Y(R_ROCKY[1])} height={Y(R_ROCKY[0]) - Y(R_ROCKY[1])} fill="rgba(246,236,222,0.08)" />
+          <rect x={m.l} width={W - m.l - m.r} y={Y(R_ROCKY[1])} height={Y(R_ROCKY[0]) - Y(R_ROCKY[1])} fill="rgba(0,0,0,0.05)" />
           <text className="lbl" x={m.l + 8} y={Y(R_ROCKY[1]) + 15}>radii of the test, 0.5 to 5 M⊕</text>
           <g className="grid">{[0.5, 1, 1.5, 2].map((v) => <line key={v} x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} />)}</g>
           <g className="axis">

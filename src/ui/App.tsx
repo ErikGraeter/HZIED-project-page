@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { loadData } from '../data';
 import { computeModel, defaultParams } from '../model/compute';
 import type { ModelParams } from '../model/types';
@@ -46,6 +46,8 @@ export function App() {
     if (el) requestAnimationFrame(() => el.scrollIntoView());
     else window.scrollTo({ top: 0 });
   }, [page]);
+  // the selection-bias page is a plain document on white, the other pages are dark
+  useLayoutEffect(() => { document.documentElement.classList.toggle('plain', page === 'bias'); }, [page]);
   const go = (p: Page) => (e: MouseEvent) => {
     e.preventDefault();
     if (p === page) { window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' }); return; }
@@ -54,7 +56,7 @@ export function App() {
   };
   return (
     <>
-      <div className="backdrop" aria-hidden="true" />
+      {page !== 'bias' && <div className="backdrop" aria-hidden="true" />}
       {page === 'home' && <Starfield reducedMotion={reducedMotion} />}
       <header className={`site-header page-${page}`}>
         <a className="brand" href="#top" onClick={go('home')}>

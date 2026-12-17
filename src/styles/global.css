@@ -691,3 +691,31 @@ table.ba-table thead tr:nth-child(2) th:first-child { text-align: right; }
 .bias-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
 .bias-pooled { margin-top: 6px; }
 .bias-chips button:disabled { cursor: default; opacity: 0.6; }
+
+/* plain white document style of the selection-bias page */
+html.plain {
+  --bg: #fff; --bg-2: #fff; --surface: #fff; --line: #ddd; --line-2: #999;
+  --ink: #111; --ink-2: #333; --muted: #555; --faint: #777;
+  --hot: #b2182b; --hot-soft: #b2182b; --cold: #2166ac; --cold-soft: #2166ac; --warm-white: #111; --h0: #666;
+  --dot: #666; --dot-lost: #d68c1e;
+  color-scheme: light; background: #fff;
+}
+html.plain .site-header { background: #fff; border-bottom-color: #ccc; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.plain .brand-mark circle:nth-child(2), html.plain .brand-mark path { stroke: #111; }
+html.plain .bias-head h1, html.plain .bias-text h2, html.plain .bias-text .prose h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.005em; line-height: 1.25; }
+html.plain .bias-head h1 { font-size: 27px; }
+html.plain .bias-head .lede { font-size: 16px; margin-top: 8px; }
+html.plain .bias-text h2 { font-size: 21px; margin-bottom: 14px; }
+html.plain .bias-text .prose h3 { font-size: 16px; margin: 26px 0 6px; }
+html.plain .bias-text .prose p { font-size: 15px; }
+html.plain .bias-text { padding-top: 36px; padding-bottom: 20px; }
+html.plain .eq { border-left: 0; padding-left: 0; }
+html.plain .chart .grid line { stroke: rgba(0, 0, 0, 0.08); }
+html.plain .bias-chips button[aria-pressed='true'] { background: #222; border-color: #222; color: #fff; }
+html.plain .bias-chips button:hover { border-color: #111; }
+html.plain .seg button[aria-pressed='true'] { background: #222; color: #fff; }
+html.plain .btn:hover { background: #f2f2f2; border-color: #111; }
+html.plain .tooltip { background: #fff; border-color: #999; }
+html.plain table.bias-table tr.on td { background: #f3f3f3; }
+html.plain table.bias-table thead th { color: #111; }
+html.plain ::selection { background: #cfe2f7; }
