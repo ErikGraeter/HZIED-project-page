@@ -135,6 +135,10 @@ describe('selection bias', () => {
       expect(rMinApprox(h.R, h.Teff, h.nsr, S, y, q) / full).toBeCloseTo(1, 2);
     }
     const sun = HOSTS[1];
+    // prefactors of (12b) and (13a): an Earth in front of the Sun, 127 ppm √h, 280 W m⁻², 4 yr, T/P transits
+    const e = limitsAt(sun, 280, cuts(4), meta), depth = 1e6 / meta.rsun_in_rearth ** 2;
+    expect(depth).toBeCloseTo(83.7, 1);
+    expect((depth / 127) * Math.sqrt(((4 * 365.25) / e.P) * e.T14)).toBeCloseTo(4.95, 2);
     expect(sMinTransits(1, 5778, 1, 4, 3)).toBeCloseTo(162.2, 1);
     expect(limitsAt(sun, 163, cuts(4), meta).n).toBe(3); expect(limitsAt(sun, 161, cuts(4), meta).n).toBe(2);
     const f = limitFactors(pop, P5, 4, 3);

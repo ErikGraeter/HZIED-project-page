@@ -35,7 +35,7 @@ const wrap = (body: string, block: boolean) => `<math xmlns="http://www.w3.org/1
 export function M({ children }: { children: string }) {
   return <span className="m" dangerouslySetInnerHTML={{ __html: wrap(children, false) }} />;
 }
-export function Eq({ num, children }: { num: number; children: string }) {
+export function Eq({ num, children }: { num: number | string; children: string }) {
   return (
     <div className="eq" id={`eq-${num}`}>
       <div className="eq-body" dangerouslySetInnerHTML={{ __html: wrap(children, true) }} />

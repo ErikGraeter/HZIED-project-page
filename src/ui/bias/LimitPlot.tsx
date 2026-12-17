@@ -43,8 +43,8 @@ export function LimitPlot({ cuts, rsun }: { cuts: Cuts; rsun: number }) {
       </div>
       <figcaption>
         {HOSTS.map((h, k) => <span key={h.name}><i className="lg-line" style={{ borderColor: COLOR[k] }} /> {h.name}, {h.R} R☉</span>)}
-        <span>solid: S/N ≥ {cuts.snr} from (12)</span>
-        <span><i className="lg-dash" style={{ borderColor: 'var(--ink-2)' }} /> δ ≥ {cuts.ppm} ppm from (6)</span>
+        <span>solid: S/N ≥ {cuts.snr} from (12c)</span>
+        <span><i className="lg-dash" style={{ borderColor: 'var(--ink-2)' }} /> δ ≥ {cuts.ppm} ppm from (13b)</span>
         <span>circles: fewer than {cuts.nMin} transits in {cuts.years} yr beyond this flux, from (14)</span>
       </figcaption>
     </figure>
