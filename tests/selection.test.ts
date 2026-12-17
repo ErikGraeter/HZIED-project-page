@@ -136,6 +136,12 @@ describe('selection bias', () => {
       const full = limitsAt(h, S, cuts(y, { snr: q }), meta).rSnr!;
       expect(rMinApprox(h.R, h.Teff, h.nsr, S, y, q) / full).toBeCloseTo(1, 2);
     }
+    // closed form (12d), b = 0
+    const closed = (h: (typeof HOSTS)[number], S: number, y: number, q: number) => h.R * meta.rsun_in_rearth
+      * Math.sqrt(q * h.nsr * 1e-6 * (1 - meta.ld_u / 3))
+      * ((Math.PI / (meta.duty_cycle * y * 8766)) * 215.032 * (h.Teff / 5778) ** 2 * Math.sqrt(238 / S)) ** 0.25;
+    for (const h of HOSTS) expect(closed(h, 100, 8, 10) / rMinApprox(h.R, h.Teff, h.nsr, 100, 8, 10)).toBeCloseTo(1, 2);
+    expect(closed(HOSTS[1], 280, 4, 7.1)).toBeCloseTo(1.1, 2);
     const sun = HOSTS[1];
     // prefactors of (12b) and (13a): an Earth in front of the Sun, 129 ppm √h, 280 W m⁻², 4 yr, T/P transits
     const e = limitsAt(sun, 280, cuts(4), meta), depth = 1e6 / meta.rsun_in_rearth ** 2;

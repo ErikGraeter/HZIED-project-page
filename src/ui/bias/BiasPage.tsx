@@ -286,6 +286,10 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
           <p>Solved for the planet radius, the smallest detectable planet is</p>
           <Eq num="12c">{`<mtable displaystyle="true" columnalign="left" rowspacing="0.9em"><mtr><mtd>${row(Rsn, o('≈'), n('1.10'), unit('R⊕'), gapS, under(row(rel(Rst, sub(i('R'), o('☉'))), pw(rel(Teff, row(n(5778), unit('K'))), '1/2'), pw(rel(NSR, row(n(129), unit('ppm'))), '1/2')), 'host star'))}</mtd></mtr><mtr><mtd>${row('<mspace width="3em"/>', o('×'), under(row(pwm(rel(Sabs, row(n(280), unit('W m⁻²'))), '1/8'), pwm(row(o('('), n(1), o('−'), sup(i('b'), n(2)), o(')')), '1/8'), pwm(Db, '1/2')), 'orbit'), o('×'), under(pwm(rel(i('T'), row(n(4), unit('yr'))), '1/4'), 'survey'), o('×'), under(pw(rel(qmin, n('7.1')), '1/2'), 'threshold'))}</mtd></mtr></mtable>`}</Eq>
 
+          <p>Without reference values, and with the limb darkening (4a) written out, the same limit is</p>
+          <Eq num="12d">{`<mtable displaystyle="true" columnalign="left" rowspacing="0.9em"><mtr><mtd>${row(Rsn, o('≈'), Rst, gapS, under(sup(brack(qmin, NSR, gapS, frac(row(n(1), o('−'), i('u'), o('/'), n(3)), row(n(1), o('−'), i('u'), paren(n(1), o('−'), sqrt(n(1), o('−'), sup(i('b'), n(2))))))), n('1/2')), 'threshold, noise, limb darkening'))}</mtd></mtr><mtr><mtd>${row('<mspace width="3em"/>', o('×'), under(sup(brack(frac(row(i('π'), o('×'), n(1), unit('h')), row(i('η'), i('T'))), gapS, frac(row(n(1), unit('au')), sub(i('R'), o('☉'))), pw(rel(Teff, row(n(5778), unit('K'))), '2'), pw(rel(row(n(238), unit('W m⁻²')), Sabs), '1/2'), frac(n(1), sqrt(n(1), o('−'), sup(i('b'), n(2))))), n('1/4')), 'total time in transit'))}</mtd></mtr></mtable>`}</Eq>
+          <p>Here NSR is a plain number (129 ppm is 129 × 10⁻⁶), <M>{i('T')}</M> is in hours and <M>{row(n(1), unit('au'), o('/'), sub(i('R'), o('☉')), o('='), n(215))}</M>. For the Sun at 280 W m⁻², four years and a central transit, the first bracket contributes 0.0271 and the second 0.372. This gives <M>{row(n('0.0101'), gapS, sub(i('R'), o('☉')), o('='), n('1.10'), unit('R⊕'))}</M>, the prefactor of (12c). Equations (12b) to (12d) use the mean number of transits <M>{row(i('T'), o('/'), i('P'))}</M>, circular orbits and planets much smaller than the star. The simulation uses (7) with the values of each planet.</p>
+
           <h3>Threshold in transit depth, with all parameters</h3>
           <p>The depth (1) contains only the two radii, and the condition is</p>
           <Eq num="13a">{row(i('δ'), o('='), n('83.9'), unit('ppm'), gapS, pw(rel(Rp, sub(i('R'), o('⊕'))), '2'), gapS, under(pwm(rel(Rst, sub(i('R'), o('☉'))), '2'), 'host star'), o('≥'), dmin)}</Eq>
@@ -462,6 +466,7 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
 
 const Teff = sub(i('T'), t('eff'));
 const gapS = '<mspace width="0.35em"/>';
+const brack = (...a: string[]) => row('<mo stretchy="true">[</mo>', ...a, '<mo stretchy="true">]</mo>');
 const rel = (a: string, b: string) => paren(frac(a, b));
 const pw = (a: string, e: string) => sup(a, n(e));
 const pwm = (a: string, e: string) => sup(a, row(o('−'), n(e)));
