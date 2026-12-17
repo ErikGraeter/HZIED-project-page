@@ -67,7 +67,7 @@ export function FluxStep({ pop, cuts }: { pop: Population; cuts: Cuts }) {
   const all = useMemo(() => testPlanets(pop, cuts), [pop, cuts]);
   const det = useMemo(() => all.filter((q) => q.detected), [all]);
   const calc = useMemo(() => expectedDelta(pop, { P1: true, P4: true, P5: true }, cuts), [pop, cuts]);
-  const cutText = [`${cuts.years} yr`, `at least ${cuts.nMin} transit${cuts.nMin > 1 ? 's' : ''}`, cuts.useSnr && `S/N ≥ ${cuts.snr}`, cuts.useDepth && `δ ≥ ${cuts.ppm} ppm`].filter(Boolean).join(', ');
+  const cutText = [`${cuts.years} yr`, `at least ${cuts.nMin} transit${cuts.nMin !== 1 ? 's' : ''}`, cuts.useSnr && `S/N ≥ ${cuts.snr}`, cuts.useDepth && `δ ≥ ${cuts.ppm} ppm`].filter(Boolean).join(', ');
   return (
     <figure className="ba">
       <div className="ba-grid two">

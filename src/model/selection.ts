@@ -44,9 +44,9 @@ export const YEAR_D = 365.25;
 export const depthPpm = (R: number, Rs: number, rsun: number) => 1e6 * (R / (Rs * rsun)) ** 2;
 export const nTransits = (years: number, P: number) => Math.floor((years * YEAR_D) / P);
 export const snr = (ppm: number, nsr: number, n: number, T14: number) => (ppm / nsr) * Math.sqrt(n * T14);
-/** Smallest radius [R⊕] that passes the S/N cut. */
+/** Smallest radius [R⊕] that passes the S/N cut: 0 without a threshold, infinite without any transit. */
 export const rMinSnr = (Rs: number, nsr: number, n: number, T14: number, q: number, rsun: number) =>
-  Rs * rsun * Math.sqrt((1e-6 * q * nsr) / Math.sqrt(n * T14));
+  (q <= 0 ? 0 : Rs * rsun * Math.sqrt((1e-6 * q * nsr) / Math.sqrt(n * T14)));
 /** Smallest radius [R⊕] that passes the depth cut. */
 export const rMinDepth = (Rs: number, ppmMin: number, rsun: number) => Rs * rsun * Math.sqrt(1e-6 * ppmMin);
 
@@ -180,7 +180,7 @@ export function completeness(p: Population, samples: Record<BiasSample, boolean>
     if (!samples[b.sample]) continue;
     for (let i = b.start; i < b.start + b.n; i++) {
       const n = nTransits(c.years, p.P[i]), S = p.S[i];
-      if (n < c.nMin || n < 1 || S < s0 || S > s1) continue;
+      if (n < c.nMin || S < s0 || S > s1) continue;
       (S > s_thresh ? hot : cold).push(Math.max(
         c.useSnr ? rMinSnr(p.Rs[i], p.nsr[i], n, p.T[i], c.snr, rsun) : 0,
         c.useDepth ? rMinDepth(p.Rs[i], c.ppm, rsun) : 0));

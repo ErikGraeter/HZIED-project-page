@@ -64,6 +64,16 @@ describe('selection bias', () => {
     expect([h.n, k.n]).toEqual([1402, 606]);
     expect(Math.abs(h.mean - k.mean)).toBeLessThan(Math.hypot(h.se, k.se));
   });
+  it('keeps every planet when all criteria are zero', () => {
+    const none = cuts(4, { useSnr: true, snr: 0, useDepth: true, ppm: 0, nMin: 0 });
+    expect(testPlanets(pop, none).every((q) => q.detected)).toBe(true);
+    expect(expectedDelta(pop, ALL, none)).toBeCloseTo(0, 10);
+    // the transit requirement alone removes planets, but no radius preferentially
+    const three = cuts(4, { useSnr: true, snr: 0, useDepth: true, ppm: 0 });
+    expect(testPlanets(pop, three).filter((q) => q.detected).length).toBe(1256 + 191);
+    expect(expectedDelta(pop, ALL, three)).toBeCloseTo(0, 10);
+    expect(Number.isFinite(expectedDelta(pop, ALL, cuts(4, { useSnr: true, nMin: 0 })))).toBe(true);
+  });
   it('turns identical radii into different means', () => {
     const s = { useSnr: true }, d = { useDepth: true };
     expect(surveyed(R_GRID.map(() => 0.4)).mean).toBeCloseTo(MEAN_ROCKY, 4);

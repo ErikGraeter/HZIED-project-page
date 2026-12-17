@@ -98,13 +98,13 @@ export default function BiasPage() {
                 </div>
                 <div className={`field${cuts.useSnr ? '' : ' off'}`}>
                   <label htmlFor="b-snr">S/N threshold <b>{cuts.useSnr ? cuts.snr : 'off'}</b></label>
-                  <input id="b-snr" type="range" min={3} max={40} step={0.1} value={cuts.snr} onChange={(e) => set({ snr: +e.target.value, useSnr: true })} />
-                  <Chips label="S/N presets" values={[5, 7.1, 10, 15, 20, 30]} current={cuts.useSnr ? cuts.snr : null} on={(v) => set({ snr: v, useSnr: true })} format={String} />
+                  <input id="b-snr" type="range" min={0} max={40} step={0.1} value={cuts.snr} onChange={(e) => set({ snr: +e.target.value, useSnr: true })} />
+                  <Chips label="S/N presets" values={[0, 5, 7.1, 10, 15, 20, 30]} current={cuts.useSnr ? cuts.snr : null} on={(v) => set({ snr: v, useSnr: true })} format={String} />
                 </div>
                 <div className={`field${cuts.useDepth ? '' : ' off'}`}>
                   <label htmlFor="b-ppm">Minimum transit depth <b>{cuts.useDepth ? `${cuts.ppm} ppm` : 'off'}</b></label>
-                  <input id="b-ppm" type="range" min={10} max={500} step={5} value={cuts.ppm} onChange={(e) => set({ ppm: +e.target.value, useDepth: true })} />
-                  <Chips label="Depth presets" values={[20, 50, 80, 100, 200, 500]} current={cuts.useDepth ? cuts.ppm : null} on={(v) => set({ ppm: v, useDepth: true })} format={String} />
+                  <input id="b-ppm" type="range" min={0} max={500} step={5} value={cuts.ppm} onChange={(e) => set({ ppm: +e.target.value, useDepth: true })} />
+                  <Chips label="Depth presets" values={[0, 20, 50, 80, 100, 200, 500]} current={cuts.useDepth ? cuts.ppm : null} on={(v) => set({ ppm: v, useDepth: true })} format={String} />
                 </div>
                 <div className="field">
                   <label htmlFor="b-yr">Observing time <b>{cuts.years} yr</b></label>
@@ -114,7 +114,7 @@ export default function BiasPage() {
                 <div className="bias-pair">
                   <div className="ctl">
                     <span className="ctl-k">Minimum transits</span>
-                    <Chips label="Minimum number of transits" values={[1, 2, 3]} current={cuts.nMin} on={(v) => set({ nMin: v })} format={String} />
+                    <Chips label="Minimum number of transits" values={[0, 1, 2, 3]} current={cuts.nMin} on={(v) => set({ nMin: v })} format={String} />
                   </div>
                   <div className="ctl">
                     <span className="ctl-k">Samples</span>
@@ -159,7 +159,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
   const ratios = useMemo(() => (['P4', 'P5'] as const).flatMap((s) => [4, 16.5].map((y) => ({ s, y, r: limitRatio(pop, s, y, 3) }))), [pop]);
   const rows: [string, (s: SideSummary) => string][] = [
     ['Transiting planets', (s) => String(s.transiting)],
-    [`At least ${cuts.nMin} transit${cuts.nMin > 1 ? 's' : ''}`, (s) => `${s.enough} (${share(s.enough, s.transiting)})`],
+    [`At least ${cuts.nMin} transit${cuts.nMin !== 1 ? 's' : ''}`, (s) => `${s.enough} (${share(s.enough, s.transiting)})`],
     [`With enough transits, S/N ≥ ${cuts.snr}${cuts.useSnr ? '' : ' (not applied)'}`, (s) => `${s.passSnr} (${share(s.passSnr, s.enough)})`],
     [`With enough transits, δ ≥ ${cuts.ppm} ppm${cuts.useDepth ? '' : ' (not applied)'}`, (s) => `${s.passDepth} (${share(s.passDepth, s.enough)})`],
     ['Median host radius', (s) => `${fmt(s.rStar)} R☉`],
@@ -226,7 +226,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
                   <tr key={h.name + S} className={k === 0 ? 'first' : ''}>
                     <td>{k === 0 ? <>{h.name}<small>{h.note}, {h.R} R☉</small></> : ''}</td>
                     <td>{S}</td><td>{l.P < 100 ? l.P.toFixed(1) : l.P.toFixed(0)} d</td><td>{l.n}</td><td>{l.T14.toFixed(1)} h</td>
-                    <td>{l.rSnr === null ? 'too few transits' : `${l.rSnr.toFixed(2)} R⊕`}</td><td>{l.rDepth.toFixed(2)} R⊕</td>
+                    <td>{l.rSnr === null || !Number.isFinite(l.rSnr) ? 'too few transits' : `${l.rSnr.toFixed(2)} R⊕`}</td><td>{l.rDepth.toFixed(2)} R⊕</td>
                   </tr>
                 );
               }))}
