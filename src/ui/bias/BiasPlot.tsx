@@ -13,10 +13,10 @@ const FONT = '"Inter Variable", Inter, system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 interface View { x: [number, number]; y: [number, number] }
-interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; showLost: boolean; windowOnly: boolean }
+interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; showLost: boolean; windowOnly: boolean; rockyOnly: boolean }
 
 export function BiasPlot(props: Props) {
-  const { pop, planets, summary, cuts, showLost, windowOnly } = props;
+  const { pop, planets, summary, cuts, showLost, windowOnly, rockyOnly } = props;
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [zoom, setZoom] = useState<View | null>(null);
@@ -29,13 +29,13 @@ export function BiasPlot(props: Props) {
     ro.observe(c);
     return () => ro.disconnect();
   }, []);
-  useEffect(() => setZoom(null), [windowOnly]);
+  useEffect(() => setZoom(null), [windowOnly, rockyOnly]);
   useEffect(() => setHover(null), [planets, showLost, zoom]);
 
   const { w, h } = size;
   const small = w < 520;
   const m = { l: small ? 42 : 54, r: 12, t: 14, b: 46 };
-  const view: View = zoom ?? { x: windowOnly ? [2600, 8] : [1.6e6, 2], y: [0.6, 3.7] };
+  const view: View = zoom ?? { x: windowOnly ? [2600, 8] : [1.6e6, 2], y: rockyOnly ? [0.82, 1.72] : [0.6, 3.7] };
   const x = scaleLog().domain(view.x).range([m.l, Math.max(w - m.r, m.l + 1)]);
   const y = scaleLinear().domain(view.y).range([Math.max(h - m.b, m.t + 1), m.t]);
 

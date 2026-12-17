@@ -4,13 +4,19 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, beforeAfter, decodePopulation, evaluate, limitRatio, limitsAt, meanDelta, summarise, type Cuts, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePopulation, evaluate, expectedDelta, limitRatio, limitsAt, simulated, summarise, surveyed, R_GRID, type Cuts, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
 const pop = decodePopulation(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, meta);
 const ALL = { P1: true, P4: true, P5: true }, P5 = { P1: false, P4: false, P5: true }, P4 = { P1: false, P4: true, P5: false };
 const cuts = (years: number, o: Partial<Cuts> = {}): Cuts => ({ useSnr: false, snr: 7.1, useDepth: false, ppm: 50, years, nMin: 3, ...o });
+
+/** ΔR of the simulated planets of all masses, averaged over the realisations. */
+const meanDelta = (samples: typeof ALL, c: Cuts) => [0, 1, 2, 3, 4].reduce((a, k) => {
+  const s = summarise(pop, evaluate(pop, samples, k, c, { mass: false, flux: true }), c);
+  return a + (s.hot.meanDet - s.cold.meanDet) / 5;
+}, 0);
 
 describe('selection bias', () => {
   it('reproduces the numpy counts and mean radii', () => {
@@ -24,11 +30,11 @@ describe('selection bias', () => {
     expect(cold).toBeCloseTo(96.0, 6);
   });
   it('reproduces the radius differences of both criteria', () => {
-    expect(meanDelta(pop, ALL, cuts(4))).toBeCloseTo(0.029, 3);
-    expect(meanDelta(pop, ALL, cuts(4, { useSnr: true }))).toBeCloseTo(0.064, 3);
-    expect(meanDelta(pop, ALL, cuts(4, { useDepth: true }))).toBeCloseTo(0.169, 3);
-    expect(meanDelta(pop, P4, cuts(4, { useSnr: true }))).toBeCloseTo(-0.181, 3);
-    expect(meanDelta(pop, P5, cuts(16.5, { useSnr: true }))).toBeCloseTo(-0.114, 3);
+    expect(meanDelta(ALL, cuts(4))).toBeCloseTo(0.029, 3);
+    expect(meanDelta(ALL, cuts(4, { useSnr: true }))).toBeCloseTo(0.064, 3);
+    expect(meanDelta(ALL, cuts(4, { useDepth: true }))).toBeCloseTo(0.169, 3);
+    expect(meanDelta(P4, cuts(4, { useSnr: true }))).toBeCloseTo(-0.181, 3);
+    expect(meanDelta(P5, cuts(16.5, { useSnr: true }))).toBeCloseTo(-0.114, 3);
   });
   it('gives each planet the radius limit that its own cut implies', () => {
     const c = cuts(4, { useSnr: true, useDepth: true });
@@ -43,17 +49,20 @@ describe('selection bias', () => {
     expect([p5.host, p5.orbit, p5.limit, p5.depth].map((v) => +v.toFixed(3))).toEqual([0.607, 1.239, 0.753, 0.655]);
     expect([p4.host, p4.orbit, p4.limit, p4.depth].map((v) => +v.toFixed(3))).toEqual([1.012, 1.33, 1.363, 1.002]);
   });
-  it('turns identical radius distributions into different means (control case)', () => {
-    const d = (s: typeof P4, c: Cuts) => { const r = beforeAfter(pop, s, c).control; return [r.before.hot - r.before.cold, r.after.hot - r.after.cold]; };
-    const s = { useSnr: true };
-    for (const [set, c, want] of [[P4, cuts(4, s), -0.153], [P5, cuts(4, s), 0.135], [P5, cuts(16.5, s), -0.081], [P4, cuts(4, { useDepth: true }), 0], [P5, cuts(4, { useDepth: true }), 0.182]] as const) {
-      const [b, a] = d(set, c);
-      expect(b).toBe(0);
-      expect(a).toBeCloseTo(want, 2);
+  it('has the same radii on both sides before the survey', () => {
+    const { before } = simulated(pop, ALL, cuts(4));
+    expect(before.hot.mean).toBeCloseTo(1.217, 3);
+    expect(before.cold.mean).toBeCloseTo(1.224, 3);
+    for (const s of [before.hot, before.cold]) expect(Math.abs(s.mean - MEAN_ROCKY)).toBeLessThan(2 * s.se);
+    for (let i = 0; i < pop.meta.n; i++) if (pop.M[i] >= 0.5 && pop.M[i] <= 5) {
+      expect(pop.R[i]).toBeGreaterThan(R_ROCKY[0] - 0.001); expect(pop.R[i]).toBeLessThan(R_ROCKY[1] + 0.001);
     }
-    const all = beforeAfter(pop, ALL, cuts(4, s));
-    expect(all.simulated.before.hot).toBeCloseTo(2.034, 3);
-    expect(all.simulated.before.cold).toBeCloseTo(2.099, 3);
+  });
+  it('turns identical radii into different means', () => {
+    const s = { useSnr: true }, d = { useDepth: true };
+    expect(surveyed(R_GRID.map(() => 0.4)).mean).toBeCloseTo(MEAN_ROCKY, 4);
+    for (const [set, c, want] of [[P4, cuts(4), 0], [P4, cuts(4, s), -0.025], [P4, cuts(4, d), 0], [P5, cuts(4, s), 0.006], [P5, cuts(16.5, s), -0.014], [P5, cuts(4, d), 0.069], [ALL, cuts(4, d), 0.049]] as const)
+      expect(Math.abs(expectedDelta(pop, set, c) - want)).toBeLessThan(0.0015);
   });
   it('follows the scaling R_min ∝ S^(-1/8) T^(-1/4) while transits are many', () => {
     const c = cuts(4000), a = limitsAt(HOSTS[0], 2000, c, meta).rSnr!, b = limitsAt(HOSTS[0], 200, c, meta).rSnr!;

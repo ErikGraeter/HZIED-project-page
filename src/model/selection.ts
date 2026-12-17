@@ -118,16 +118,6 @@ export function summarise(p: Population, planets: Planet[], c: Cuts): Summary {
   return { hot: side(true), cold: side(false), test: tTest({ planets: inWin }, s_thresh, 'R') };
 }
 
-/** ΔR = ⟨R⟩hot − ⟨R⟩cold averaged over all realisations. */
-export function meanDelta(p: Population, samples: Record<BiasSample, boolean>, c: Cuts): number {
-  const d: number[] = [];
-  for (let k = 0; k < p.meta.realisations; k++) {
-    const s = summarise(p, evaluate(p, samples, k, c, { mass: false, flux: true }), c);
-    d.push(s.hot.meanDet - s.cold.meanDet);
-  }
-  return mean(d);
-}
-
 export interface LimitRatio { host: number; orbit: number; limit: number; depth: number }
 
 /**
@@ -156,20 +146,17 @@ export function limitRatio(p: Population, sample: BiasSample, years: number, nMi
 }
 
 // ── Before and after the survey ─────────────────────────────────────────────
+/** Radii of the pure-silicate planets with 0.5 and 5 M⊕, the mass range of the test. */
+export const R_ROCKY: readonly [number, number] = [0.87, 1.664];
+const LN = Math.log(R_ROCKY[1] / R_ROCKY[0]);
+/** Radius distribution of the occurrence model below the radius valley, the same for every star and orbit. */
+export const fRocky = (r: number) => 1 / (r * LN);
+export const MEAN_ROCKY = (R_ROCKY[1] - R_ROCKY[0]) / LN;
+
 export interface SidePair { hot: number; cold: number }
 export interface SideCurves { hot: number[]; cold: number[] }
-export interface Stage { before: SidePair; after: SidePair; histBefore: SideCurves; histAfter: SideCurves }
-export interface BeforeAfterResult {
-  /** C(R) on R_GRID: fraction of the stars and orbits with enough transits whose limit lies below R. */
-  completeness: SideCurves;
-  /** Both sides get the radii of all transiting planets in the window; stars, orbits and noise are unchanged. */
-  control: Stage;
-  /** The radii of the population. */
-  simulated: Stage;
-  seBefore: SidePair;
-}
-export const R_GRID = Array.from({ length: 56 }, (_, k) => 0.75 + 0.05 * k);
-export const R_BINS = Array.from({ length: 12 }, (_, k) => 0.75 + 0.25 * k);
+export const R_GRID = Array.from({ length: 101 }, (_, k) => R_ROCKY[0] + ((R_ROCKY[1] - R_ROCKY[0]) * k) / 100);
+export const R_BINS = Array.from({ length: 7 }, (_, k) => R_ROCKY[0] + ((R_ROCKY[1] - R_ROCKY[0]) * k) / 6);
 
 /** Number of entries ≤ x in a sorted array. */
 function countBelow(s: number[], x: number): number {
@@ -178,47 +165,58 @@ function countBelow(s: number[], x: number): number {
   return a;
 }
 
-/** Mean and normalised histogram of radii with weights. */
-function weighted(R: number[], w: (r: number, k: number) => number) {
-  const h = new Array<number>(R_BINS.length - 1).fill(0);
-  let sw = 0, swr = 0;
-  R.forEach((r, k) => {
-    const v = w(r, k);
-    sw += v; swr += v * r;
-    h[Math.min(h.length - 1, Math.max(0, Math.floor((r - R_BINS[0]) / 0.25)))] += v;
-  });
-  return { mean: sw ? swr / sw : NaN, hist: h.map((v) => (sw ? v / sw / 0.25 : 0)) };
+/**
+ * C(R) on R_GRID for both sides: fraction of the stars and orbits with enough
+ * transits whose radius limit lies below R.  All simulated planets serve as
+ * tracers of stars and orbits, whatever their own radius.
+ */
+export function completeness(p: Population, samples: Record<BiasSample, boolean>, c: Cuts): SideCurves {
+  const { s_thresh, window: [s0, s1], rsun_in_rearth: rsun } = p.meta;
+  const hot: number[] = [], cold: number[] = [];
+  for (const b of p.meta.blocks) {
+    if (!samples[b.sample]) continue;
+    for (let i = b.start; i < b.start + b.n; i++) {
+      const n = nTransits(c.years, p.P[i]), S = p.S[i];
+      if (n < c.nMin || n < 1 || S < s0 || S > s1) continue;
+      (S > s_thresh ? hot : cold).push(Math.max(
+        c.useSnr ? rMinSnr(p.Rs[i], p.nsr[i], n, p.T[i], c.snr, rsun) : 0,
+        c.useDepth ? rMinDepth(p.Rs[i], c.ppm, rsun) : 0));
+    }
+  }
+  const curve = (v: number[]) => { v.sort((a, b) => a - b); return R_GRID.map((r) => (v.length ? countBelow(v, r) / v.length : NaN)); };
+  return { hot: curve(hot), cold: curve(cold) };
 }
 
-/** Radius distributions of the test window before and after the survey, all realisations together. */
-export function beforeAfter(p: Population, samples: Record<BiasSample, boolean>, c: Cuts): BeforeAfterResult {
-  const rsun = p.meta.rsun_in_rearth, flux = { mass: false, flux: true };
-  const side = { hot: { R: [] as number[], det: [] as number[], lim: [] as number[] }, cold: { R: [] as number[], det: [] as number[], lim: [] as number[] } };
-  for (let k = 0; k < p.meta.realisations; k++) for (const q of evaluate(p, samples, k, c, flux)) {
-    const o = p.S[q.i] > p.meta.s_thresh ? side.hot : side.cold;
-    o.R.push(p.R[q.i]); o.det.push(q.detected ? 1 : 0);
-    if (q.n >= c.nMin) o.lim.push(Math.max(
-      c.useSnr ? rMinSnr(p.Rs[q.i], p.nsr[q.i], q.n, p.T[q.i], c.snr, rsun) : 0,
-      c.useDepth ? rMinDepth(p.Rs[q.i], c.ppm, rsun) : 0));
+/** Mean radius and density f C / ∫ f C on R_GRID (trapezoidal rule). */
+export function surveyed(C: number[]): { mean: number; density: number[] } {
+  const d = R_GRID[1] - R_GRID[0];
+  let s = 0, sr = 0;
+  R_GRID.forEach((r, k) => { const v = fRocky(r) * C[k] * d * (k === 0 || k === R_GRID.length - 1 ? 0.5 : 1); s += v; sr += v * r; });
+  return { mean: s ? sr / s : NaN, density: R_GRID.map((r, k) => (s ? (fRocky(r) * C[k]) / s : 0)) };
+}
+
+/** ΔR after the survey for identical f(R) on both sides. */
+export function expectedDelta(p: Population, samples: Record<BiasSample, boolean>, c: Cuts): number {
+  const C = completeness(p, samples, c);
+  return surveyed(C.hot).mean - surveyed(C.cold).mean;
+}
+
+export interface SimSide { n: number; mean: number; se: number; hist: number[] }
+/** Simulated planets with 0.5 to 5 M⊕ in the test window, all realisations together. */
+export function simulated(p: Population, samples: Record<BiasSample, boolean>, c: Cuts) {
+  const v = { before: { hot: [] as number[], cold: [] as number[] }, after: { hot: [] as number[], cold: [] as number[] } };
+  for (let k = 0; k < p.meta.realisations; k++) for (const q of evaluate(p, samples, k, c, { mass: true, flux: true })) {
+    const side = p.S[q.i] > p.meta.s_thresh ? 'hot' : 'cold';
+    v.before[side].push(p.R[q.i]);
+    if (q.detected) v.after[side].push(p.R[q.i]);
   }
-  const all = [...side.hot.R, ...side.cold.R];
-  const one = (o: typeof side.hot) => {
-    const lim = o.lim.sort((a, b) => a - b);
-    const C = (r: number) => (lim.length ? countBelow(lim, r) / lim.length : NaN);
-    const mu = mean(o.R);
-    return {
-      C: R_GRID.map(C),
-      cb: weighted(all, () => 1), ca: weighted(all, (r) => C(r) || 0),
-      sb: weighted(o.R, () => 1), sa: weighted(o.R, (_, k) => o.det[k]),
-      se: Math.sqrt(o.R.reduce((a, r) => a + (r - mu) ** 2, 0) / (o.R.length - 1) / o.R.length),
-    };
+  const w = R_BINS[1] - R_BINS[0];
+  const one = (R: number[]): SimSide => {
+    const mu = mean(R), hist = new Array<number>(R_BINS.length - 1).fill(0);
+    for (const r of R) hist[Math.min(hist.length - 1, Math.max(0, Math.floor((r - R_BINS[0]) / w)))] += 1 / (R.length * w);
+    return { n: R.length, mean: mu, se: R.length > 1 ? Math.sqrt(R.reduce((a, r) => a + (r - mu) ** 2, 0) / (R.length - 1) / R.length) : NaN, hist };
   };
-  const h = one(side.hot), k = one(side.cold);
-  const stage = (b: 'cb' | 'sb', a: 'ca' | 'sa'): Stage => ({
-    before: { hot: h[b].mean, cold: k[b].mean }, after: { hot: h[a].mean, cold: k[a].mean },
-    histBefore: { hot: h[b].hist, cold: k[b].hist }, histAfter: { hot: h[a].hist, cold: k[a].hist },
-  });
-  return { completeness: { hot: h.C, cold: k.C }, control: stage('cb', 'ca'), simulated: stage('sb', 'sa'), seBefore: { hot: h.se, cold: k.se } };
+  return { before: { hot: one(v.before.hot), cold: one(v.before.cold) }, after: { hot: one(v.after.hot), cold: one(v.after.cold) } };
 }
 
 // ── Worked example: one planet around one host ──────────────────────────────
