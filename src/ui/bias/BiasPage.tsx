@@ -3,13 +3,13 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BIAS_SAMPLES, HOSTS, evaluate, fetchPopulation, limitsAt, meanDelta, summarise,
+  BIAS_SAMPLES, HOSTS, evaluate, fetchPopulation, limitRatio, limitsAt, meanDelta, summarise,
   type BiasSample, type Cuts, type Filters, type Population, type SelectionMeta, type SideSummary,
 } from '../../model/selection';
 import { fmt, fmtSigma, signed } from '../format';
 import { BiasPlot } from './BiasPlot';
 import {
-  Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, sup, t, unit,
+  Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
 } from './Equation';
 
 const metaFile = import.meta.glob<SelectionMeta>('../../data/selection_bias_meta.json', { eager: true, import: 'default' });
@@ -152,6 +152,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
       })),
     }));
   }, [pop]);
+  const ratios = useMemo(() => (['P4', 'P5'] as const).flatMap((s) => [4, 16.5].map((y) => ({ s, y, r: limitRatio(pop, s, y, 3) }))), [pop]);
   const rows: [string, (s: SideSummary) => string][] = [
     ['Transiting planets', (s) => String(s.transiting)],
     [`At least ${cuts.nMin} transit${cuts.nMin > 1 ? 's' : ''}`, (s) => `${s.enough} (${share(s.enough, s.transiting)})`],
@@ -235,12 +236,29 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
         <div className="prose">
           <p>The planets in the simulation have radii between 0.75 and 3.5 R⊕. Losing the small ones raises the mean radius of those that remain:</p>
           <Eq num={12}>{row(sub(row(o('⟨'), i('R'), o('⟩')), t('det')), o('='), frac(row(o('∫'), i('R'), i('f'), o('('), i('R'), o(')'), i('C'), o('('), i('R'), o(')'), t('d'), i('R')), row(o('∫'), i('f'), o('('), i('R'), o(')'), i('C'), o('('), i('R'), o(')'), t('d'), i('R'))))}</Eq>
-          <p>Here <M>{row(i('f'), o('('), i('R'), o(')'))}</M> is the radius distribution of the transiting planets and <M>{row(i('C'), o('('), i('R'), o(')'))}</M> the fraction of stars and orbits whose radius limit lies below <M>{i('R')}</M>. If <M>{i('C')}</M> were the same on both sides of the threshold, both means would shift by the same amount for equal <M>{i('f')}</M>. Two terms in (10) make it differ.</p>
+          <p>Here <M>{row(i('f'), o('('), i('R'), o(')'))}</M> is the radius distribution of the transiting planets and <M>{row(i('C'), o('('), i('R'), o(')'))}</M> the fraction of stars and orbits whose radius limit lies below <M>{i('R')}</M>. If <M>{i('C')}</M> were the same on both sides of the threshold, both means would shift by the same amount for equal <M>{i('f')}</M>. The limits (6) and (10) show why it differs.</p>
+          <p>Dividing the limit of a cold planet by that of a hot planet removes the observing time and the threshold:</p>
+          <Eq num={13}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), t('S/N')), subsup(i('R'), row(t('min'), o(','), t('hot')), t('S/N'))), o('≈'), under(frac(sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('cold')), sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('hot'))), 'host star'), o('×'), under(sup(paren(frac(sub(i('S'), t('hot')), sub(i('S'), t('cold')))), n('1/8')), 'orbit'))}</Eq>
+          <p>A ratio above 1 means that the cold side loses more of its small planets, and ΔR decreases. Below 1 the hot side loses more, and ΔR increases. The orbit factor is always above 1 because <M>{row(sub(i('S'), t('hot')), o('>'), sub(i('S'), t('cold')))}</M>. The host factor falls below 1 when the cold planets orbit smaller stars. For the depth cut, (6) leaves only the stellar radii:</p>
+          <Eq num={14}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), i('δ')), subsup(i('R'), row(t('min'), o(','), t('hot')), i('δ'))), o('='), frac(sub(i('R'), row(o('★'), o(','), t('cold'))), sub(i('R'), row(o('★'), o(','), t('hot')))))}</Eq>
+        </div>
+        <div className="table-scroll">
+          <table className="prov bias-table bias-ratio">
+            <caption>Cold-to-hot ratio of the radius limits for planets with at least three transits between 10 and 2000 W m⁻². Geometric means over {pop.meta.realisations} realisations. The product follows (13), the next column uses the full limit (7).</caption>
+            <thead><tr><th>Sample</th><th>Time</th><th>Host factor</th><th>Orbit factor</th><th>Product</th><th>S/N limit (7)</th><th>Depth limit (14)</th></tr></thead>
+            <tbody>
+              {ratios.map(({ s, y, r }) => (
+                <tr key={s + y} className={y === 4 ? 'first' : ''}><td><b>{y === 4 ? s : ''}</b></td><td>{y} yr</td><td>{fmt(r.host)}</td><td>{fmt(r.orbit)}</td><td>{fmt(r.host * r.orbit)}</td><td>{fmt(r.limit)}</td><td>{fmt(r.depth)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="prose bias-after">
           <h3>The orbit favours large cold planets</h3>
-          <p>Around a given star, cold planets have longer periods and spend less total time in transit, so their radius limit is higher. More small planets are lost on the cold side, the cold mean rises more, and ΔR moves towards negative values. P4 shows this case, because its hot and cold planets orbit M dwarfs of the same size. The depth cut has no orbit term. At 50 ppm its limit for these stars is about 0.4 R⊕, below the smallest simulated planet, and no P4 planet is lost.</p>
+          <p>Around a given star, cold planets have longer periods and spend less total time in transit, so their radius limit is higher. More small planets are lost on the cold side, the cold mean rises more, and ΔR moves towards negative values. P4 shows this case, because its hot and cold planets orbit M dwarfs of the same size: the host factor is 1.01 after four years, the orbit factor 1.33. The depth cut has no orbit term. At 50 ppm its limit for these stars is about 0.4 R⊕, below the smallest simulated planet, and no P4 planet is lost.</p>
           <h3>The host star favours large hot planets</h3>
-          <p>In P5 the two sides have different hosts. According to (11), a short survey finds cold planets only around stars of low luminosity, which are small. After four years the median host radius in P5 is 0.86 R☉ on the cold side and 1.38 R☉ on the hot side. Small planets in front of the larger stars are too shallow for either cut. The hot mean then rises more, and ΔR becomes positive, the same sign as the real effect of steam atmospheres.</p>
-          <p>The S/N cut contains both terms and they partly cancel. The depth cut contains only the host term, which explains its larger positive ΔR after two and four years. With longer observation, cold planets around larger stars reach three transits as well. After 16.5 years the host radii are nearly equal (1.36 and 1.46 R☉), the host term fades, and for the S/N cut the orbit term remains.</p>
+          <p>In P5 the two sides have different hosts. According to (11), a short survey finds cold planets only around stars of low luminosity, which are small. After four years the median host radius in P5 is 0.86 R☉ on the cold side and 1.38 R☉ on the hot side. The host factor of 0.61 outweighs the orbit factor of 1.24. Small planets in front of the larger stars are too shallow for either cut. The hot mean then rises more, and ΔR becomes positive, the same sign as the real effect of steam atmospheres.</p>
+          <p>The S/N cut contains both terms and they partly cancel. The depth cut contains only the host term, which explains its larger positive ΔR after two and four years. With longer observation, cold planets around larger stars reach three transits as well. After 16.5 years the host radii are nearly equal (1.36 and 1.46 R☉), the host factor rises to 0.94, and for the S/N cut the orbit term dominates.</p>
         </div>
         <div className="bias-tables">
           <div className="table-scroll">
@@ -273,4 +291,5 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
 }
 
 
+const under = (body: string, label: string) => `<munder><munder accentunder="true">${row(body)}<mo stretchy="true">⏟</mo></munder><mtext>${label}</mtext></munder>`;
 const Q12 = `<msubsup>${row(o('('), SN, o(')'))}${t('min')}${n('1/2')}</msubsup>`;

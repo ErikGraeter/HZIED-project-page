@@ -22,7 +22,7 @@ SITE = Path(__file__).resolve().parents[1]
 SRC = SITE.parent / 'scripts/plato_rs_sample/population.json'
 S_EARTH = 238.                     # bioverse CONST['S_Earth'], W m^-2 (A = 0.3, global mean)
 RSUN = 6.9634e10 / 6.371e8         # R_sun in R_earth, bioverse CONST
-COLS = ['R', 'S', 'P', 'T', 'nsr', 'M', 'Rs']
+COLS = ['R', 'S', 'P', 'T', 'nsr', 'M', 'Rs', 'L']
 SAMPLES = ['P1', 'P4', 'P5']
 
 pop = json.loads(SRC.read_text())
@@ -36,7 +36,7 @@ for s in SAMPLES:
         depth = (r['R'] / (Rs * RSUN)) ** 2
         excess = np.abs(depth - r['dep']) - 5e-6      # beyond the rounding step of the JSON
         worst = max(worst, float((excess / depth).max()))
-        parts.append(np.column_stack([r['R'], r['S'], r['P'], r['T'] * 24., r['nsr'], r['M'], Rs]))
+        parts.append(np.column_stack([r['R'], r['S'], r['P'], r['T'] * 24., r['nsr'], r['M'], Rs, r['S'] / S_EARTH * a ** 2]))
         blocks.append(dict(sample=s, real=k, start=start, n=len(Rs)))
         start += len(Rs)
 assert worst < 1e-3, f'recovered depths disagree with the rounded ones: {worst:.2e}'
