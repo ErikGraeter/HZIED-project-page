@@ -256,14 +256,23 @@ export function meanSe(v: number[]): MeanSe {
   return { n: v.length, mean: mu, se: v.length > 1 ? Math.sqrt(v.reduce((a, r) => a + (r - mu) ** 2, 0) / (v.length - 1) / v.length) : NaN };
 }
 
+/** The same planets with other flux limits for the two sides; a lower limit of 0 becomes the smallest flux present. */
+export function withWindow(p: Population, lo: number, hi: number): Population {
+  let min = Infinity;
+  if (lo <= 0) for (const S of p.S) if (S < min) min = S;
+  return { ...p, meta: { ...p.meta, window: [lo > 0 ? lo : min, hi] } };
+}
+
 export interface FluxBin { hi: number; lo: number; population: MeanSe; detected: MeanSe }
 /**
- * Mean radii in 30 flux bins over the test window, logarithmic, from hot to cold.
- * 11 bins lie above and 19 below the threshold, which gives nearly equal widths
- * (0.078 and 0.076 dex) and no bin that mixes the two sides.
+ * Mean radii in 30 flux bins over the flux window, logarithmic, from hot to cold.
+ * The threshold is a bin edge, so no bin mixes the two sides; the bins are shared
+ * between the sides such that their widths are nearly equal (11 hot and 19 cold
+ * bins of 0.078 and 0.076 dex for 10 to 2000 W m⁻²).
  */
-export function fluxBins(p: Population, planets: Planet[], nHot = 11, nCold = 19): FluxBin[] {
+export function fluxBins(p: Population, planets: Planet[], total = 30): FluxBin[] {
   const { s_thresh: st, window: [s0, s1] } = p.meta;
+  const nHot = Math.min(total - 1, Math.max(1, Math.round((total * Math.log(s1 / st)) / Math.log(s1 / s0)))), nCold = total - nHot;
   const edges = [
     ...Array.from({ length: nHot }, (_, k) => s1 * (st / s1) ** (k / nHot)),
     ...Array.from({ length: nCold + 1 }, (_, k) => st * (s0 / st) ** (k / nCold)),

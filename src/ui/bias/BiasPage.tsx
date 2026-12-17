@@ -3,7 +3,7 @@
 
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
-  BIAS_SAMPLES, HOSTS, evaluate, fetchPooled, fetchPopulation, limitRatio, limitsAt, expectedDelta, summarise,
+  BIAS_SAMPLES, HOSTS, evaluate, fetchPooled, fetchPopulation, limitRatio, limitsAt, expectedDelta, summarise, withWindow,
   type BiasSample, type Cuts, type Filters, type PooledMeta, type Population, type SelectionMeta, type SideSummary,
 } from '../../model/selection';
 import { fmt, fmtSigma, signed } from '../format';
@@ -23,6 +23,11 @@ const POOLED_META = Object.values(pooledMetaFile)[0];
 const POOLED_URL = Object.values(pooledFile)[0];
 const BIN_URL = Object.values(binFile)[0];
 
+const TEST_WINDOW: [number, number] = [10, 2000];
+const FLUX_PRESETS: [string, [number, number]][] = [['10 to 2000 (test)', TEST_WINDOW], ['10 to 10k', [10, 1e4]], ['0 to 1M', [0, 1e6]]];
+/** Two significant digits, so that the logarithmic sliders give round limits. */
+const round2 = (x: number) => Number(x.toPrecision(2));
+const fmtS = (x: number) => (x >= 1e6 ? `${x / 1e6}M` : x >= 1e4 ? `${x / 1e3}k` : String(x));
 const START: Cuts = { useSnr: true, snr: 7.1, useDepth: false, ppm: 50, years: 4, nMin: 3 };
 const int = (x: number) => x.toLocaleString('en-US');
 const sgn = (x: number, d = 2) => (Number.isFinite(x) ? signed(x, d) : '–');
@@ -44,6 +49,7 @@ export default function BiasPage() {
   const [filters, setFilters] = useState<Filters>({ mass: true, flux: false });
   const [stage, setStage] = useState<Stage>('both');
   const [real, setReal] = useState(0);
+  const [fluxWin, setFluxWin] = useState<[number, number]>(TEST_WINDOW);
   const [binned, setBinned] = useState(false);
   const [usePooled, setUsePooled] = useState(false);
   const [pooled, setPooled] = useState<Population | null>(null);
@@ -68,12 +74,15 @@ export default function BiasPage() {
   // heavy parts follow the controls with low priority, so that the sliders stay responsive
   const later = useDeferredValue(cuts);
   const many = usePooled && !!pooled;
-  const src = many ? pooled : pop;
+  const laterWin = useDeferredValue(fluxWin);
+  const base = many ? pooled : pop;
+  const src = useMemo(() => (base ? withWindow(base, laterWin[0], laterWin[1]) : null), [base, laterWin]);
+  const winText = `${fmtS(laterWin[0])} to ${fmtS(laterWin[1])} W m⁻²`;
   // the pooled file holds only the planets of the test's mass range
   const shown = useMemo(() => (many ? { ...filters, mass: true } : filters), [many, filters]);
   const planets = useMemo(() => (src ? evaluate(src, samples, many ? 0 : real, later, shown) : []), [src, samples, many, real, later, shown]);
   const sum = useMemo(() => (src ? summarise(src, planets, later) : null), [src, planets, later]);
-  const calc = useMemo(() => (pop && many ? expectedDelta(pop, samples, later) : NaN), [pop, many, samples, later]);
+  const calc = useMemo(() => (pop && many ? expectedDelta(withWindow(pop, laterWin[0], laterWin[1]), samples, later) : NaN), [pop, many, samples, later, laterWin]);
   const nDet = useMemo(() => planets.reduce((a, q) => a + (q.detected ? 1 : 0), 0), [planets]);
 
   return (
@@ -111,7 +120,7 @@ export default function BiasPage() {
                 <dl className="bias-readout">
                   <div><dt>Population, hot / cold</dt><dd>{int(sum.hot.transiting)} / {int(sum.cold.transiting)}</dd></div>
                   <div><dt>ΔR of the population</dt><dd>{sgn(sum.hot.before.mean - sum.cold.before.mean, 3)} <small>± {fmt(Math.hypot(sum.hot.before.se, sum.cold.before.se), 3)} R⊕</small></dd></div>
-                  <div><dt>{shown.flux ? 'Detected, 10 to 2000 W m⁻²' : 'Detected, all fluxes'}</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
+                  <div><dt>{shown.flux ? `Detected, ${winText}` : 'Detected, all fluxes'}</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
                   <div><dt>Detected, hot / cold</dt><dd>{int(sum.hot.detected)} / {int(sum.cold.detected)}</dd></div>
                   <div><dt>ΔR of the detected planets</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>± {fmt(Math.hypot(sum.hot.seDet, sum.cold.seDet), 3)} R⊕</small></dd></div>
                   {many ? <div><dt>ΔR calculated from (16)</dt><dd>{Math.abs(calc) < 5e-4 ? '0' : sgn(calc, 3)} <small>R⊕</small></dd></div> : <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>}
@@ -157,7 +166,18 @@ export default function BiasPage() {
                   <span className="ctl-k">Planets shown</span>
                   <div className="bias-chips">
                     <button aria-pressed={shown.mass} disabled={usePooled} title={usePooled ? 'The pooled realisations contain only planets of 0.5 to 5 M⊕' : undefined} onClick={() => setFilters((f) => ({ ...f, mass: !f.mass }))}>0.5 to 5 M⊕</button>
-                    <button aria-pressed={filters.flux} onClick={() => setFilters((f) => ({ ...f, flux: !f.flux }))}>10 to 2000 W m⁻²</button>
+                    <button aria-pressed={filters.flux} onClick={() => setFilters((f) => ({ ...f, flux: !f.flux }))}>{fmtS(fluxWin[0])} to {fmtS(fluxWin[1])} W m⁻² only</button>
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="b-smax">Upper flux limit, hot side <b>{fmtS(fluxWin[1])} W m⁻²</b></label>
+                  <input id="b-smax" type="range" min={2.5} max={6.302} step={0.01} value={Math.log10(fluxWin[1])} aria-valuetext={`${fmtS(fluxWin[1])} W m⁻²`}
+                    onChange={(e) => setFluxWin([fluxWin[0], round2(10 ** +e.target.value)])} />
+                  <label htmlFor="b-smin">Lower flux limit, cold side <b>{fmtS(fluxWin[0])} W m⁻²</b></label>
+                  <input id="b-smin" type="range" min={0} max={2.4} step={0.01} value={fluxWin[0] > 0 ? Math.log10(fluxWin[0]) : 0} aria-valuetext={`${fmtS(fluxWin[0])} W m⁻²`}
+                    onChange={(e) => setFluxWin([+e.target.value <= 0 ? 0 : round2(10 ** +e.target.value), fluxWin[1]])} />
+                  <div className="bias-chips" role="group" aria-label="Flux limits">
+                    {FLUX_PRESETS.map(([name, v]) => <button key={name} aria-pressed={v[0] === fluxWin[0] && v[1] === fluxWin[1]} onClick={() => setFluxWin(v)}>{name}</button>)}
                   </div>
                 </div>
                 <div className="ctl">
@@ -174,13 +194,13 @@ export default function BiasPage() {
             </div>
           )}
         </section>
-        {pop && sum && <Explanation pop={pop} cuts={later} hot={sum.hot} cold={sum.cold} realisations={many ? pooled.pooled! : 1} />}
+        {pop && sum && <Explanation pop={pop} cuts={later} hot={sum.hot} cold={sum.cold} realisations={many ? pooled.pooled! : 1} winText={winText} />}
       </main>
     </div>
   );
 }
 
-const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisations }: { pop: Population; cuts: Cuts; hot: SideSummary; cold: SideSummary; realisations: number }) {
+const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisations, winText }: { pop: Population; cuts: Cuts; hot: SideSummary; cold: SideSummary; realisations: number; winText: string }) {
   const years = [2, 4, 8.5, 16.5];
   const table = useMemo(() => {
     const base: Cuts = { ...START, useSnr: false, useDepth: false };
@@ -327,7 +347,7 @@ const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisatio
         <div className="bias-tables">
           <div className="table-scroll">
             <table className="prov bias-table">
-              <caption>Planets in the test window with the settings chosen above ({realisations > 1 ? `${realisations} realisations pooled` : 'this realisation'}). Radius limits are medians over the planets with enough transits, from (6) and (7).</caption>
+              <caption>Planets between {winText.replace(' to ', ' and ')} with the settings chosen above ({realisations > 1 ? `${realisations} realisations pooled` : 'this realisation'}). Radius limits are medians over the planets with enough transits, from (6) and (7).</caption>
               <thead><tr><th /><th className="hot">Hot</th><th className="cold">Cold</th></tr></thead>
               <tbody>{rows.map(([k, f]) => <tr key={k}><td>{k}</td><td>{f(hot)}</td><td>{f(cold)}</td></tr>)}</tbody>
             </table>

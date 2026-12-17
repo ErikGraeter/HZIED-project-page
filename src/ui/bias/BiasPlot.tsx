@@ -33,13 +33,13 @@ export function BiasPlot(props: Props) {
     ro.observe(c);
     return () => ro.disconnect();
   }, []);
-  useEffect(() => setZoom(null), [windowOnly, rockyOnly]);
+  useEffect(() => setZoom(null), [windowOnly, rockyOnly, pop.meta.window[0], pop.meta.window[1]]);
   useEffect(() => setHover(null), [planets, stage, zoom]);
 
   const { w, h } = size;
   const small = w < 520;
   const m = { l: small ? 42 : 54, r: 12, t: 14, b: 46 };
-  const view: View = zoom ?? { x: windowOnly ? [2600, 8] : [1.6e6, 2], y: rockyOnly ? [0.82, 1.72] : [0.6, 3.7] };
+  const view: View = zoom ?? { x: windowOnly ? [pop.meta.window[1] * 1.3, pop.meta.window[0] / 1.25] : [Math.max(1.6e6, pop.meta.window[1] * 1.1), Math.min(2, pop.meta.window[0] / 1.1)], y: rockyOnly ? [0.82, 1.72] : [0.6, 3.7] };
   const x = scaleLog().domain(view.x).range([m.l, Math.max(w - m.r, m.l + 1)]);
   const y = scaleLinear().domain(view.y).range([Math.max(h - m.b, m.t + 1), m.t]);
 
@@ -90,7 +90,7 @@ export function BiasPlot(props: Props) {
     const mant = decades > 3 ? [1] : decades > 1.2 ? [1, 2, 5] : [1, 1.5, 2, 3, 4, 5, 6, 8];
     g.textAlign = 'center'; g.textBaseline = 'top';
     let lastX = -1e9;
-    for (let d = 6; d >= 0; d--) for (const k of [...mant].reverse()) {
+    for (let d = 6; d >= -1; d--) for (const k of [...mant].reverse()) {
       const v = k * 10 ** d;
       if (v > view.x[0] || v < view.x[1]) continue;
       const X = x(v);

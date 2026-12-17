@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -97,6 +97,15 @@ describe('selection bias', () => {
     };
     expect(join(0, 11, 'population')[0]).toBe(s.hot.transiting); expect(join(11, 30, 'detected')[0]).toBe(s.cold.detected);
     expect(join(0, 11, 'detected')[1]).toBeCloseTo(s.hot.meanDet, 9); expect(join(11, 30, 'population')[1]).toBeCloseTo(s.cold.before.mean, 9);
+  });
+  it('accepts other flux limits', () => {
+    const wide = withWindow(pop, 0, 2e6), c = cuts(4, { useSnr: true });
+    const q = evaluate(wide, ALL, 0, c, { mass: true, flux: true }), s = summarise(wide, q, c), bins = fluxBins(wide, q);
+    expect(q.length).toBe(evaluate(pop, ALL, 0, c, { mass: true, flux: false }).length);
+    expect(s.hot.transiting + s.cold.transiting).toBe(q.length);
+    expect(bins).toHaveLength(30);
+    expect(bins.reduce((a, b) => a + b.population.n, 0)).toBe(q.length);
+    expect(bins.some((b) => Math.abs(b.lo - 280) < 1e-9)).toBe(true);
   });
   it('turns identical radii into different means', () => {
     const s = { useSnr: true }, d = { useDepth: true };
