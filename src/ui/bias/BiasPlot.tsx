@@ -1,9 +1,9 @@
 // Radius versus absorbed flux of the null population, with the mean radii of the
 // detected hot and cold planets.  Drag with the mouse to zoom, double-click to reset.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { scaleLinear, scaleLog } from 'd3-scale';
-import type { Cuts, Planet, Population, Summary } from '../../model/selection';
+import { fluxBins, type Cuts, type Planet, type Population, type Summary } from '../../model/selection';
 
 const C = {
   hot: '#E86A30', cold: '#2F9AD0', hotRGB: '232,106,48', coldRGB: '47,154,208',
@@ -15,10 +15,11 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace';
 interface View { x: [number, number]; y: [number, number] }
 /** Planets and means shown: all transiting planets, the detected ones, or both. */
 export type Stage = 'before' | 'after' | 'both';
-interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; stage: Stage; windowOnly: boolean; rockyOnly: boolean }
+interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; stage: Stage; windowOnly: boolean; rockyOnly: boolean; binned: boolean }
 
 export function BiasPlot(props: Props) {
-  const { pop, planets, summary, cuts, stage, windowOnly, rockyOnly } = props;
+  const { pop, planets, summary, cuts, stage, windowOnly, rockyOnly, binned } = props;
+  const bins = useMemo(() => (binned ? fluxBins(pop, planets) : []), [pop, planets, binned]);
   const showLost = stage !== 'after', overlay = stage === 'both';
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -122,7 +123,21 @@ export function BiasPlot(props: Props) {
       g.fillStyle = 'rgba(5,7,11,0.86)'; g.fillRect(L - 4, Y - 16, tw + 8, 18);
       g.fillStyle = col; g.fillText(s, X, Y);
     };
-    for (const [o, a, b, col, rgb, hot] of [[summary.hot, s1, st, C.hot, C.hotRGB, true], [summary.cold, st, s0, C.cold, C.coldRGB, false]] as const) {
+    for (const b of bins) {
+      const hot = b.lo >= st - 1e-6, xa = x(b.hi), xb = x(b.lo), xm = (xa + xb) / 2;
+      const mark = (v: typeof b.population, col: string, dash: boolean, dx: number) => {
+        if (!v.n) return;
+        g.strokeStyle = 'rgba(5,7,11,0.75)'; g.lineWidth = dash ? 3 : 4.5;
+        g.beginPath(); g.moveTo(xa, y(v.mean)); g.lineTo(xb, y(v.mean)); g.stroke();
+        g.strokeStyle = col; g.lineWidth = dash ? 1.5 : 2.5; if (dash) g.setLineDash([4, 3]);
+        g.beginPath(); g.moveTo(xa, y(v.mean)); g.lineTo(xb, y(v.mean)); g.stroke(); g.setLineDash([]);
+        if (Number.isFinite(v.se)) { g.lineWidth = 1.2; g.beginPath(); g.moveTo(xm + dx, y(v.mean - v.se)); g.lineTo(xm + dx, y(v.mean + v.se)); g.stroke(); }
+        g.lineWidth = 1;
+      };
+      if (showLost) mark(b.population, hot ? '#FFA06A' : '#79C8F2', true, overlay ? -1 : 0);
+      if (stage !== 'before') mark(b.detected, hot ? C.hot : C.cold, false, overlay ? 1 : 0);
+    }
+    if (!binned) for (const [o, a, b, col, rgb, hot] of [[summary.hot, s1, st, C.hot, C.hotRGB, true], [summary.cold, st, s0, C.cold, C.coldRGB, false]] as const) {
       if (showLost && Number.isFinite(o.before.se)) {
         const Y = y(o.before.mean), light = hot ? '#FFA06A' : '#79C8F2';
         if (!overlay) { g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), y(o.before.mean + o.before.se), x(b) - x(a), y(o.before.mean - o.before.se) - y(o.before.mean + o.before.se)); }

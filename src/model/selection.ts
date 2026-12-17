@@ -256,6 +256,30 @@ export function meanSe(v: number[]): MeanSe {
   return { n: v.length, mean: mu, se: v.length > 1 ? Math.sqrt(v.reduce((a, r) => a + (r - mu) ** 2, 0) / (v.length - 1) / v.length) : NaN };
 }
 
+export interface FluxBin { hi: number; lo: number; population: MeanSe; detected: MeanSe }
+/**
+ * Mean radii in 30 flux bins over the test window, logarithmic, from hot to cold.
+ * 11 bins lie above and 19 below the threshold, which gives nearly equal widths
+ * (0.078 and 0.076 dex) and no bin that mixes the two sides.
+ */
+export function fluxBins(p: Population, planets: Planet[], nHot = 11, nCold = 19): FluxBin[] {
+  const { s_thresh: st, window: [s0, s1] } = p.meta;
+  const edges = [
+    ...Array.from({ length: nHot }, (_, k) => s1 * (st / s1) ** (k / nHot)),
+    ...Array.from({ length: nCold + 1 }, (_, k) => st * (s0 / st) ** (k / nCold)),
+  ];
+  const all = edges.slice(1).map(() => [] as number[]), det = edges.slice(1).map(() => [] as number[]);
+  const wHot = Math.log(s1 / st) / nHot, wCold = Math.log(st / s0) / nCold;
+  for (const q of planets) {
+    const S = p.S[q.i];
+    if (S < s0 || S > s1) continue;
+    const k = S > st ? Math.min(nHot - 1, Math.floor(Math.log(s1 / S) / wHot)) : nHot + Math.min(nCold - 1, Math.floor(Math.log(st / S) / wCold));
+    all[k].push(p.R[q.i]);
+    if (q.detected) det[k].push(p.R[q.i]);
+  }
+  return all.map((v, k) => ({ hi: edges[k], lo: edges[k + 1], population: meanSe(v), detected: meanSe(det[k]) }));
+}
+
 // ── Worked example: one planet around one host ──────────────────────────────
 export interface Host { name: string; note: string; R: number; M: number; Teff: number; nsr: number }
 /** Round values close to the medians of the population's hosts. */

@@ -44,6 +44,7 @@ export default function BiasPage() {
   const [filters, setFilters] = useState<Filters>({ mass: true, flux: false });
   const [stage, setStage] = useState<Stage>('both');
   const [real, setReal] = useState(0);
+  const [binned, setBinned] = useState(false);
   const [usePooled, setUsePooled] = useState(false);
   const [pooled, setPooled] = useState<Population | null>(null);
   const [pooledError, setPooledError] = useState('');
@@ -89,22 +90,28 @@ export default function BiasPage() {
           {!pop || !src || !sum ? <div className="bias-wait" role="status">{error || 'Loading the population'}</div> : (
             <div className="bias-grid">
               <figure className="bias-fig">
-                <div className="seg bias-stage" role="group" aria-label="Planets shown">
+                <div className="bias-bar">
+                <div className="seg" role="group" aria-label="Planets shown">
                   {([['before', 'Population'], ['after', 'Detected by survey'], ['both', 'Overlay']] as const).map(([k, l]) => <button key={k} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
                 </div>
-                <BiasPlot pop={src} planets={planets} summary={sum} cuts={later} stage={stage} windowOnly={shown.flux} rockyOnly={shown.mass} />
+                <div className="seg" role="group" aria-label="Mean radius">
+                  <button aria-pressed={!binned} onClick={() => setBinned(false)}>Mean of 2 sides</button>
+                  <button aria-pressed={binned} onClick={() => { setBinned(true); setFilters((f) => ({ ...f, flux: true })); }}>30 bins in S</button>
+                </div>
+                </div>
+                <BiasPlot pop={src} planets={planets} summary={sum} cuts={later} stage={stage} windowOnly={shown.flux} rockyOnly={shown.mass} binned={binned} />
                 <figcaption>
                   <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
                   {stage === 'both' && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
                   {stage !== 'after' && <span><i className="lg-dash" style={{ borderColor: 'var(--hot-soft)' }} /><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> mean of the population, hot and cold</span>}
                   {stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean of the detected planets, hot and cold</span>}
-                  <span>bands: standard error</span>
+                  <span>{binned ? '30 logarithmic flux bins, bars: standard error' : 'bands: standard error'}</span>
                   <span className="bias-hint">Drag to zoom, double-click to reset</span>
                 </figcaption>
                 <dl className="bias-readout">
                   <div><dt>Population, hot / cold</dt><dd>{int(sum.hot.transiting)} / {int(sum.cold.transiting)}</dd></div>
                   <div><dt>ΔR of the population</dt><dd>{sgn(sum.hot.before.mean - sum.cold.before.mean, 3)} <small>± {fmt(Math.hypot(sum.hot.before.se, sum.cold.before.se), 3)} R⊕</small></dd></div>
-                  <div><dt>Detected, all fluxes</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
+                  <div><dt>{shown.flux ? 'Detected, 10 to 2000 W m⁻²' : 'Detected, all fluxes'}</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
                   <div><dt>Detected, hot / cold</dt><dd>{int(sum.hot.detected)} / {int(sum.cold.detected)}</dd></div>
                   <div><dt>ΔR of the detected planets</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>± {fmt(Math.hypot(sum.hot.seDet, sum.cold.seDet), 3)} R⊕</small></dd></div>
                   {many ? <div><dt>ΔR calculated from (16)</dt><dd>{Math.abs(calc) < 5e-4 ? '0' : sgn(calc, 3)} <small>R⊕</small></dd></div> : <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>}

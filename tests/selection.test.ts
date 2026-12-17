@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -85,6 +85,18 @@ describe('selection bias', () => {
       expect(Math.abs(dPop)).toBeLessThan(3 * Math.hypot(s.hot.before.se, s.cold.before.se));
       expect(Math.abs(dDet - e)).toBeLessThan(3 * Math.hypot(s.hot.seDet, s.cold.seDet) + 0.003);
     }
+  });
+  it('splits the two sides into 30 flux bins without mixing them', () => {
+    const c = cuts(4, { useSnr: true }), q = evaluate(pop, ALL, 0, c, { mass: true, flux: false });
+    const bins = fluxBins(pop, q), s = summarise(pop, q, c);
+    expect(bins).toHaveLength(30);
+    expect(bins[10].lo).toBeCloseTo(280, 9); expect(bins[29].lo).toBeCloseTo(10, 9);
+    const join = (from: number, to: number, key: 'population' | 'detected') => {
+      const b = bins.slice(from, to).map((x) => x[key]).filter((x) => x.n), n = b.reduce((a, x) => a + x.n, 0);
+      return [n, b.reduce((a, x) => a + x.n * x.mean, 0) / n];
+    };
+    expect(join(0, 11, 'population')[0]).toBe(s.hot.transiting); expect(join(11, 30, 'detected')[0]).toBe(s.cold.detected);
+    expect(join(0, 11, 'detected')[1]).toBeCloseTo(s.hot.meanDet, 9); expect(join(11, 30, 'population')[1]).toBeCloseTo(s.cold.before.mean, 9);
   });
   it('turns identical radii into different means', () => {
     const s = { useSnr: true }, d = { useDepth: true };
