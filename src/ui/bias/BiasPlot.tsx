@@ -9,8 +9,8 @@ const C = {
   hot: '#B2182B', cold: '#2166AC', hotRGB: '178,24,43', coldRGB: '33,102,172',
   ink: '#111', ink2: '#333', muted: '#555', grid: 'rgba(0,0,0,0.08)',
 };
-const FONT = '"Inter Variable", Inter, system-ui, sans-serif';
-const MONO = '"JetBrains Mono", ui-monospace, monospace';
+const FONT = '"LM Roman", "LM Math", "Times New Roman", serif';
+const MONO = '"LM Roman", "LM Math", "Times New Roman", serif';
 
 interface View { x: [number, number]; y: [number, number] }
 /** Planets and means shown: all transiting planets, the detected ones, or both. */
@@ -26,6 +26,9 @@ export function BiasPlot(props: Props) {
   const showLost = stage !== 'after', overlay = stage === 'both';
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // the canvas needs the web font before it can draw with it
+  const [, setFontReady] = useState(false);
+  useEffect(() => { void Promise.all(['12px "LM Roman"', '600 12px "LM Roman"', 'italic 12px "LM Roman"', '12px "LM Math"'].map((f) => document.fonts.load(f, 'R⊕⟨'))).then(() => setFontReady(true)); }, []);
   const [zoom, setZoom] = useState<View | null>(null);
   const [hover, setHover] = useState<{ q: Planet; x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
@@ -93,7 +96,7 @@ export function BiasPlot(props: Props) {
     const x0 = m.l, x1 = w - m.r, y0 = h - m.b, y1 = m.t;
 
     // axes
-    g.font = `10.5px ${MONO}`; g.lineWidth = 1;
+    g.font = `12px ${MONO}`; g.lineWidth = 1;
     const decades = Math.abs(Math.log10(view.x[0] / view.x[1]));
     const mant = decades > 3 ? [1] : decades > 1.2 ? [1, 2, 5] : [1, 1.5, 2, 3, 4, 5, 6, 8];
     g.textAlign = 'center'; g.textBaseline = 'top';
@@ -113,8 +116,8 @@ export function BiasPlot(props: Props) {
       g.strokeStyle = C.grid; g.beginPath(); g.moveTo(x0, Y); g.lineTo(x1, Y); g.stroke();
       g.fillStyle = C.muted; g.fillText(y.tickFormat(6)(v), x0 - 7, Y);
     }
-    g.fillStyle = C.ink2; g.font = `11.5px ${FONT}`; g.textAlign = 'center';
-    g.fillText(small ? '← hotter    S_abs [W m⁻²]    colder →' : '← hotter    absorbed flux S_abs [W m⁻²]    colder →', (x0 + x1) / 2, h - 12);
+    g.fillStyle = C.ink2; g.font = `13px ${FONT}`; g.textAlign = 'center';
+    g.fillText(small ? '← hotter    S [W/m²]    colder →' : '← hotter    absorbed flux S [W/m²]    colder →', (x0 + x1) / 2, h - 12);
     g.save(); g.translate(11, (y0 + y1) / 2); g.rotate(-Math.PI / 2); g.fillText('planet radius R [R⊕]', 0, 0); g.restore();
 
     g.save();
@@ -126,7 +129,7 @@ export function BiasPlot(props: Props) {
     g.strokeStyle = '#111'; g.setLineDash([6, 5]);
     g.beginPath(); g.moveTo(x(st), y1); g.lineTo(x(st), y0); g.stroke(); g.setLineDash([]);
     const tag = (s: string, X: number, Y: number, col: string, align: CanvasTextAlign, light = false) => {
-      g.font = light ? `500 11.5px ${FONT}` : `600 12.5px ${FONT}`; g.textAlign = align; g.textBaseline = 'bottom';
+      g.font = light ? `13px ${FONT}` : `600 13.5px ${FONT}`; g.textAlign = align; g.textBaseline = 'bottom';
       const tw = g.measureText(s).width, L = align === 'right' ? X - tw : X;
       g.fillStyle = 'rgba(255,255,255,0.88)'; g.fillRect(L - 4, Y - 16, tw + 8, 18);
       g.fillStyle = col; g.fillText(s, X, Y);
@@ -174,8 +177,8 @@ export function BiasPlot(props: Props) {
       g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x(a), y(o.meanDet)); g.lineTo(x(b), y(o.meanDet)); g.stroke(); g.lineWidth = 1;
       tag(`${overlay ? 'detected: ' : '⟨R⟩ = '}${o.meanDet.toFixed(2)}${small ? '' : ' R⊕'}`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? C.hot : C.cold, hot ? 'right' : 'left');
     }
-    g.font = `italic 12px ${FONT}`; g.fillStyle = C.ink2; g.textAlign = 'left'; g.textBaseline = 'bottom';
-    g.fillText(`S_thresh = ${st}`, x(st) + 6, y0 - 6);
+    g.font = `italic 13px ${FONT}`; g.fillStyle = C.ink2; g.textAlign = 'left'; g.textBaseline = 'bottom';
+    g.fillText(`${st} W/m²`, x(st) + 6, y0 - 6);
     if (drag) {
       g.fillStyle = 'rgba(0,0,0,0.06)'; g.strokeStyle = 'rgba(0,0,0,0.5)';
       g.fillRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0); g.strokeRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0);
@@ -227,12 +230,12 @@ export function BiasPlot(props: Props) {
           <div className="tt-head">{stage === 'before' ? 'Transiting planet' : hover.q.detected ? 'Detected' : 'Not detected'}</div>
           <dl>
             <dt>Radius</dt><dd>{pop.R[i].toFixed(2)} R⊕</dd>
-            <dt>Absorbed flux</dt><dd>{pop.S[i] < 100 ? pop.S[i].toFixed(1) : Math.round(pop.S[i]).toLocaleString('en-US')} W m⁻²</dd>
+            <dt>Absorbed flux</dt><dd>{pop.S[i] < 100 ? pop.S[i].toFixed(1) : Math.round(pop.S[i]).toLocaleString('en-US')} W/m²</dd>
             <dt>Period</dt><dd>{pop.P[i].toFixed(1)} d</dd>
             <dt>Transits</dt><dd>{hover.q.n}</dd>
             <dt>Depth</dt><dd>{pop.ppm[i].toFixed(0)} ppm</dd>
             <dt>S/N</dt><dd>{hover.q.snr.toFixed(1)}</dd>
-            <dt>Host radius</dt><dd>{pop.Rs[i].toFixed(2)} R☉</dd>
+            <dt>Host radius</dt><dd>{pop.Rs[i].toFixed(2)} R⊙</dd>
           </dl>
           {why && <div className="tt-foot">Lost: {why}</div>}
         </div>

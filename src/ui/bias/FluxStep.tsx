@@ -34,7 +34,7 @@ function Panel({ title, points, st, calc }: { title: string; points: Point[]; st
             {[1, 1.2, 1.4, 1.6].map((v) => <text key={v} x={m.l - 6} y={Y(v) + 3.5} textAnchor="end">{v.toFixed(1)}</text>)}
             {[1000, 300, 100, 30, 10].map((v) => <text key={v} x={X(v)} y={H - m.b + 15} textAnchor={v === 10 ? 'end' : 'middle'}>{v}</text>)}
           </g>
-          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 5} textAnchor="middle">{'← hotter\u00a0\u00a0\u00a0 absorbed flux S_abs [W m⁻²]\u00a0\u00a0\u00a0 colder →'}</text>
+          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 5} textAnchor="middle">{'← hotter\u00a0\u00a0\u00a0 absorbed flux S [W/m²]\u00a0\u00a0\u00a0 colder →'}</text>
           <text className="lbl" transform={`translate(10 ${(H - m.b + m.t) / 2}) rotate(-90)`} textAnchor="middle">planet radius R [R⊕]</text>
           <g fill="none" strokeLinecap="round" strokeWidth={2.4}>
             <path d={d.dotsHot} stroke="var(--hot)" opacity={0.6} />

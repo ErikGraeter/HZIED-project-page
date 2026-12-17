@@ -22,7 +22,7 @@ export function LimitPlot({ cuts, rsun }: { cuts: Cuts; rsun: number }) {
             {[0.5, 1, 1.5, 2].map((v) => <text key={v} x={m.l - 6} y={Y(v) + 3.5} textAnchor="end">{v}</text>)}
             {[1e5, 1e4, 1000, 100, 10].map((v) => <text key={v} x={X(v)} y={H - m.b + 16} textAnchor={v === 10 ? 'end' : v === 1e5 ? 'start' : 'middle'}>{v >= 1e4 ? `${v / 1000}k` : v}</text>)}
           </g>
-          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 5} textAnchor="middle">{'← hotter\u00a0\u00a0\u00a0 absorbed flux S_abs [W m⁻²]\u00a0\u00a0\u00a0 colder →'}</text>
+          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 5} textAnchor="middle">{'← hotter\u00a0\u00a0\u00a0 absorbed flux S [W/m²]\u00a0\u00a0\u00a0 colder →'}</text>
           <text className="lbl" transform={`translate(11 ${(H - m.b + m.t) / 2}) rotate(-90)`} textAnchor="middle">smallest detectable radius [R⊕]</text>
           <line x1={X(280)} x2={X(280)} y1={m.t} y2={H - m.b} stroke="var(--warm-white)" strokeDasharray="5 4" opacity={0.8} />
           <g clipPath="url(#lim-clip)" fill="none">
@@ -42,10 +42,10 @@ export function LimitPlot({ cuts, rsun }: { cuts: Cuts; rsun: number }) {
         </svg>
       </div>
       <figcaption>
-        {HOSTS.map((h, k) => <span key={h.name}><i className="lg-line" style={{ borderColor: COLOR[k] }} /> {h.name}, {h.R} R☉</span>)}
-        <span>solid: S/N ≥ {cuts.snr} from (12c)</span>
-        <span><i className="lg-dash" style={{ borderColor: 'var(--ink-2)' }} /> δ ≥ {cuts.ppm} ppm from (13b)</span>
-        <span>circles: fewer than {cuts.nMin} transits in {cuts.years} yr beyond this flux, from (14)</span>
+        {HOSTS.map((h, k) => <span key={h.name}><i className="lg-line" style={{ borderColor: COLOR[k] }} /> {h.name}, {h.R} R⊙</span>)}
+        <span>solid: S/N ≥ {cuts.snr} from (5)</span>
+        <span><i className="lg-dash" style={{ borderColor: 'var(--ink-2)' }} /> δ ≥ {cuts.ppm} ppm from (4)</span>
+        <span>circles: fewer than {cuts.nMin} transits in {cuts.years} yr beyond this flux, from (6)</span>
       </figcaption>
     </figure>
   );

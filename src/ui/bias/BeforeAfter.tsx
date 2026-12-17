@@ -94,8 +94,8 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
         </Panel>
       </div>
       <figcaption>
-        <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /> hot, 280 to 2000 W m⁻²</span>
-        <span><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> cold, 10 to 280 W m⁻²</span>
+        <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /> hot, 280 to 2000 W/m²</span>
+        <span><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> cold, 10 to 280 W/m²</span>
         <span>vertical lines: mean radius</span>
         <span>planets of 0.5 to 5 M⊕, radii from Bergsten et al. (2022)</span>
         <span>{cuts.years} yr, at least {cuts.nMin} transit{cuts.nMin !== 1 ? 's' : ''}, {cutText} (set above)</span>

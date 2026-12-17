@@ -16,9 +16,9 @@ export const unit = (s: string) => `<mspace width="0.2em"/><mtext>${s}</mtext>`;
 export const gap = '<mspace width="1.6em"/>';
 
 export const Rp = sub(i('R'), t('p'));
-export const Rst = sub(i('R'), o('★'));
-export const Mst = sub(i('M'), o('★'));
-export const Lst = sub(i('L'), o('★'));
+export const Rst = sub(i('R'), o('⋆'));
+export const Mst = sub(i('M'), o('⋆'));
+export const Lst = sub(i('L'), o('⋆'));
 export const Sabs = sub(i('S'), t('abs'));
 export const Ntr = sub(i('N'), t('tr'));
 export const Nmin = sub(i('N'), t('min'));
