@@ -1,0 +1,161 @@
+// Selection bias page (#selection-bias): which planets of the null population
+// (no steam inflation) pass the transit criteria, and what that does to the
+// mean radii on the two sides of the threshold.  Pure functions, no DOM.
+// Data: scripts/export_selection_bias.py.
+
+import { tTest, type TTest } from './errors';
+
+export type BiasSample = 'P1' | 'P4' | 'P5';
+export const BIAS_SAMPLES: readonly BiasSample[] = ['P1', 'P4', 'P5'];
+
+export interface SelectionMeta {
+  n: number;
+  columns: string[];
+  samples: BiasSample[];
+  realisations: number;
+  blocks: { sample: BiasSample; real: number; start: number; n: number }[];
+  rsun_in_rearth: number;
+  /** Absorbed flux of the Earth, W m⁻². */
+  s_earth_abs: number;
+  s_thresh: number;
+  window: [number, number];
+  provenance: { source: string; generator: string; export_date: string; max_rel_depth_residual: number };
+}
+
+export interface Population {
+  meta: SelectionMeta;
+  /** R [R⊕], S_abs [W m⁻²], P [d], T14 [h], NSR [ppm √h], M [M⊕], R★ [R☉], depth [ppm]. */
+  R: Float32Array; S: Float32Array; P: Float32Array; T: Float32Array;
+  nsr: Float32Array; M: Float32Array; Rs: Float32Array; ppm: Float32Array;
+}
+
+export function decodePopulation(buf: ArrayBuffer, meta: SelectionMeta): Population {
+  const n = meta.n;
+  if (buf.byteLength !== 4 * n * meta.columns.length) throw new Error('selection population: unexpected size');
+  const col = (name: string) => new Float32Array(buf, 4 * n * meta.columns.indexOf(name), n);
+  const R = col('R'), Rs = col('Rs');
+  const ppm = new Float32Array(n);
+  for (let i = 0; i < n; i++) ppm[i] = depthPpm(R[i], Rs[i], meta.rsun_in_rearth);
+  return { meta, R, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'), M: col('M'), Rs, ppm };
+}
+
+// ── Equations of the page ───────────────────────────────────────────────────
+export const YEAR_D = 365.25;
+export const depthPpm = (R: number, Rs: number, rsun: number) => 1e6 * (R / (Rs * rsun)) ** 2;
+export const nTransits = (years: number, P: number) => Math.floor((years * YEAR_D) / P);
+export const snr = (ppm: number, nsr: number, n: number, T14: number) => (ppm / nsr) * Math.sqrt(n * T14);
+/** Smallest radius [R⊕] that passes the S/N cut. */
+export const rMinSnr = (Rs: number, nsr: number, n: number, T14: number, q: number, rsun: number) =>
+  Rs * rsun * Math.sqrt((1e-6 * q * nsr) / Math.sqrt(n * T14));
+/** Smallest radius [R⊕] that passes the depth cut. */
+export const rMinDepth = (Rs: number, ppmMin: number, rsun: number) => Rs * rsun * Math.sqrt(1e-6 * ppmMin);
+
+export interface Cuts {
+  useSnr: boolean; snr: number;
+  useDepth: boolean; ppm: number;
+  years: number; nMin: number;
+}
+export interface Filters { mass: boolean; flux: boolean }
+
+export interface Planet { i: number; n: number; snr: number; detected: boolean }
+
+/** All planets of one realisation that pass the planet filters, with their detection status. */
+export function evaluate(p: Population, samples: Record<BiasSample, boolean>, real: number, c: Cuts, f: Filters): Planet[] {
+  const out: Planet[] = [];
+  const [s0, s1] = p.meta.window;
+  for (const b of p.meta.blocks) {
+    if (b.real !== real || !samples[b.sample]) continue;
+    for (let i = b.start; i < b.start + b.n; i++) {
+      if (f.mass && (p.M[i] < 0.5 || p.M[i] > 5)) continue;
+      if (f.flux && (p.S[i] < s0 || p.S[i] > s1)) continue;
+      const n = nTransits(c.years, p.P[i]);
+      const x = snr(p.ppm[i], p.nsr[i], n, p.T[i]);
+      const detected = n >= c.nMin && (!c.useSnr || x >= c.snr) && (!c.useDepth || p.ppm[i] >= c.ppm);
+      out.push({ i, n, snr: x, detected });
+    }
+  }
+  return out;
+}
+
+export interface SideSummary {
+  /** Transiting planets in the flux window. */
+  transiting: number;
+  /** … with enough transits, … of these above the S/N cut, … above the depth cut. */
+  enough: number; passSnr: number; passDepth: number; detected: number;
+  /** Medians over the planets with enough transits. */
+  rStar: number; rMinSnr: number; rMinDepth: number;
+  /** Mean radius with enough transits (no further cut) and of the detected planets. */
+  meanAll: number; meanDet: number; seDet: number;
+}
+export interface Summary { hot: SideSummary; cold: SideSummary; test: TTest | null }
+
+const median = (v: number[]) => {
+  const s = [...v].sort((a, b) => a - b), h = s.length >> 1;
+  return s.length ? (s.length % 2 ? s[h] : 0.5 * (s[h - 1] + s[h])) : NaN;
+};
+const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN);
+
+export function summarise(p: Population, planets: Planet[], c: Cuts): Summary {
+  const { s_thresh, window: [s0, s1], rsun_in_rearth: rsun } = p.meta;
+  const side = (hot: boolean): SideSummary => {
+    const all = planets.filter(({ i }) => (hot ? p.S[i] > s_thresh && p.S[i] <= s1 : p.S[i] >= s0 && p.S[i] <= s_thresh));
+    const ok = all.filter((q) => q.n >= c.nMin);
+    const det = all.filter((q) => q.detected).map((q) => p.R[q.i]);
+    const m = mean(det);
+    return {
+      transiting: all.length, enough: ok.length,
+      passSnr: ok.filter((q) => q.snr >= c.snr).length,
+      passDepth: ok.filter((q) => p.ppm[q.i] >= c.ppm).length,
+      detected: det.length,
+      rStar: median(ok.map((q) => p.Rs[q.i])),
+      rMinSnr: median(ok.map((q) => rMinSnr(p.Rs[q.i], p.nsr[q.i], q.n, p.T[q.i], c.snr, rsun))),
+      rMinDepth: median(ok.map((q) => rMinDepth(p.Rs[q.i], c.ppm, rsun))),
+      meanAll: mean(ok.map((q) => p.R[q.i])), meanDet: m,
+      seDet: det.length > 1 ? Math.sqrt(det.reduce((a, r) => a + (r - m) ** 2, 0) / (det.length - 1) / det.length) : NaN,
+    };
+  };
+  const inWin = planets.filter((q) => q.detected && p.S[q.i] >= s0 && p.S[q.i] <= s1).map((q) => ({ S: p.S[q.i], y: p.R[q.i] }));
+  return { hot: side(true), cold: side(false), test: tTest({ planets: inWin }, s_thresh, 'R') };
+}
+
+/** ΔR = ⟨R⟩hot − ⟨R⟩cold averaged over all realisations. */
+export function meanDelta(p: Population, samples: Record<BiasSample, boolean>, c: Cuts): number {
+  const d: number[] = [];
+  for (let k = 0; k < p.meta.realisations; k++) {
+    const s = summarise(p, evaluate(p, samples, k, c, { mass: false, flux: true }), c);
+    d.push(s.hot.meanDet - s.cold.meanDet);
+  }
+  return mean(d);
+}
+
+// ── Worked example: one planet around one host ──────────────────────────────
+export interface Host { name: string; note: string; R: number; M: number; Teff: number; nsr: number }
+/** Round values close to the medians of the population's hosts. */
+export const HOSTS: readonly Host[] = [
+  { name: 'M dwarf', note: 'typical P4 host', R: 0.51, M: 0.54, Teff: 3650, nsr: 549 },
+  { name: 'Sun', note: 'with the median P5 noise', R: 1, M: 1, Teff: 5778, nsr: 127 },
+  { name: 'Large G star', note: 'typical P5 host', R: 1.46, M: 1.2, Teff: 5900, nsr: 127 },
+];
+
+/** Period, transits, central-transit duration and both radius limits at flux S (circular orbit, b = 0, k ≪ 1). */
+export function limitsAt(h: Host, S: number, c: Cuts, meta: Pick<SelectionMeta, 's_earth_abs' | 'rsun_in_rearth'>) {
+  const L = h.R ** 2 * (h.Teff / 5778) ** 4;
+  const a = Math.sqrt((L * meta.s_earth_abs) / S);                // au
+  const P = YEAR_D * Math.sqrt(a ** 3 / h.M);
+  const n = nTransits(c.years, P);
+  const T14 = (24 * P / Math.PI) * Math.asin(h.R / (a * 215.032));
+  return { P, n, T14, rSnr: n >= c.nMin ? rMinSnr(h.R, h.nsr, n, T14, c.snr, meta.rsun_in_rearth) : null, rDepth: rMinDepth(h.R, c.ppm, meta.rsun_in_rearth) };
+}
+
+// ── Loading ─────────────────────────────────────────────────────────────────
+export async function fetchPopulation(url: string, meta: SelectionMeta): Promise<Population> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`population: HTTP ${res.status}`);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  // a server may already have removed the gzip layer (Content-Encoding)
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b && bytes.length !== 4 * meta.n * meta.columns.length) {
+    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return decodePopulation(await new Response(stream).arrayBuffer(), meta);
+  }
+  return decodePopulation(bytes.buffer as ArrayBuffer, meta);
+}

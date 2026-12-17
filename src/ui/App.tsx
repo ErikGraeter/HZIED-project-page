@@ -9,10 +9,12 @@ import { Starfield } from './Starfield';
 const data = loadData();
 // the stellar-samples page (three.js scene + 7 MB catalogue) loads on first visit
 const StarsPage = lazy(() => import('./stars/StarsPage'));
+const BiasPage = lazy(() => import('./bias/BiasPage'));
 
-type Page = 'home' | 'samples';
+type Page = 'home' | 'samples' | 'bias';
 const SAMPLES_HASH = '#samples';
-const pageOf = (hash: string): Page => (hash.startsWith(SAMPLES_HASH) ? 'samples' : 'home');
+const BIAS_HASH = '#selection-bias';
+const pageOf = (hash: string): Page => (hash.startsWith(SAMPLES_HASH) ? 'samples' : hash.startsWith(BIAS_HASH) ? 'bias' : 'home');
 
 const motionQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 const subscribeMotion = (cb: () => void) => { motionQuery?.addEventListener('change', cb); return () => motionQuery?.removeEventListener('change', cb); };
@@ -27,7 +29,7 @@ export function App() {
     return p;
   });
   const model = useMemo(() => computeModel(data, params), [params]);
-  // hash routing: #samples is the stellar-samples page, any other hash an anchor on Home
+  // hash routing: #samples and #selection-bias are pages of their own, any other hash an anchor on Home
   const [page, setPage] = useState<Page>(() => pageOf(window.location.hash));
   useEffect(() => {
     const onHash = () => setPage(pageOf(window.location.hash));
@@ -37,6 +39,7 @@ export function App() {
   useEffect(() => {
     const h = window.location.hash;
     if (page === 'samples') { window.scrollTo({ top: 0 }); document.title = 'PLATO stellar samples | HZIED'; return; }
+    if (page === 'bias') { window.scrollTo({ top: 0 }); document.title = 'Selection bias | HZIED'; return; }
     document.title = 'HZIED: Habitable Zone Inner Edge Discontinuity';
     // returning from the other page: jump to the requested section once Home is mounted
     const el = h.length > 1 ? document.getElementById(h.slice(1)) : null;
@@ -46,7 +49,7 @@ export function App() {
   const go = (p: Page) => (e: MouseEvent) => {
     e.preventDefault();
     if (p === page) { window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' }); return; }
-    history.pushState(null, '', p === 'samples' ? SAMPLES_HASH : window.location.pathname + window.location.search);
+    history.pushState(null, '', p === 'samples' ? SAMPLES_HASH : p === 'bias' ? BIAS_HASH : window.location.pathname + window.location.search);
     setPage(p);
   };
   return (
@@ -65,6 +68,7 @@ export function App() {
         <nav className="tabs" aria-label="Pages">
           <a href="#top" aria-current={page === 'home' ? 'page' : undefined} onClick={go('home')}>Home</a>
           <a href={SAMPLES_HASH} aria-current={page === 'samples' ? 'page' : undefined} onClick={go('samples')}>PLATO stellar samples</a>
+          <a href={BIAS_HASH} aria-current={page === 'bias' ? 'page' : undefined} onClick={go('bias')}>Selection bias</a>
         </nav>
         {page === 'home' && (
           <nav className="nav" aria-label="Sections">
@@ -85,8 +89,8 @@ export function App() {
           <Sections data={data} model={model} reducedMotion={reducedMotion} />
         </>
       ) : (
-        <Suspense fallback={<div className="map-loading page-loading" role="status"><p>Loading the star map</p></div>}>
-          <StarsPage reducedMotion={reducedMotion} />
+        <Suspense fallback={<div className="map-loading page-loading" role="status"><p>{page === 'bias' ? 'Loading the population' : 'Loading the star map'}</p></div>}>
+          {page === 'bias' ? <BiasPage /> : <StarsPage reducedMotion={reducedMotion} />}
         </Suspense>
       )}
     </>
