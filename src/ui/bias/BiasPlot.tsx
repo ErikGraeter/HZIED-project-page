@@ -108,13 +108,13 @@ export function BiasPlot(props: Props) {
         if (!overlay) { g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), y(o.before.mean + o.before.se), x(b) - x(a), y(o.before.mean - o.before.se) - y(o.before.mean + o.before.se)); }
         g.strokeStyle = light; g.lineWidth = 2; g.setLineDash([7, 4]);
         g.beginPath(); g.moveTo(x(a), Y); g.lineTo(x(b), Y); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
-        tag(`before: ${o.before.mean.toFixed(2)} R⊕`, x(st) + (hot ? -8 : 8), Y + 22, light, hot ? 'right' : 'left', true);
+        tag(`population: ${o.before.mean.toFixed(2)}${small ? '' : ' R⊕'}`, x(st) + (hot ? -8 : 8), Y + 22, light, hot ? 'right' : 'left', true);
       }
       if (stage === 'before' || !Number.isFinite(o.seDet)) continue;
       const Yt = y(o.meanDet + o.seDet), Yb = y(o.meanDet - o.seDet);
       g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), Yt, x(b) - x(a), Yb - Yt);
       g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x(a), y(o.meanDet)); g.lineTo(x(b), y(o.meanDet)); g.stroke(); g.lineWidth = 1;
-      tag(`${overlay ? 'after: ' : '⟨R⟩ = '}${o.meanDet.toFixed(2)} R⊕`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? '#FFA06A' : '#79C8F2', hot ? 'right' : 'left');
+      tag(`${overlay ? 'detected: ' : '⟨R⟩ = '}${o.meanDet.toFixed(2)}${small ? '' : ' R⊕'}`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? '#FFA06A' : '#79C8F2', hot ? 'right' : 'left');
     }
     g.font = `italic 12px ${FONT}`; g.fillStyle = C.ink2; g.textAlign = 'left'; g.textBaseline = 'bottom';
     g.fillText(`S_thresh = ${st}`, x(st) + 6, y0 - 6);
@@ -157,7 +157,7 @@ export function BiasPlot(props: Props) {
   return (
     <div className="bias-plot">
       <canvas ref={ref} role="img"
-        aria-label={`Planet radius versus absorbed flux. Mean radius before the survey: hot ${summary.hot.before.mean.toFixed(2)}, cold ${summary.cold.before.mean.toFixed(2)}; of the detected planets: hot ${summary.hot.meanDet.toFixed(2)}, cold ${summary.cold.meanDet.toFixed(2)} Earth radii.`}
+        aria-label={`Planet radius versus absorbed flux. Mean radius of the population: hot ${summary.hot.before.mean.toFixed(2)}, cold ${summary.cold.before.mean.toFixed(2)}; of the detected planets: hot ${summary.hot.meanDet.toFixed(2)}, cold ${summary.cold.meanDet.toFixed(2)} Earth radii.`}
         onPointerDown={(e) => { if (e.pointerType !== 'mouse' || e.button) return; const { X, Y } = at(e); e.currentTarget.setPointerCapture(e.pointerId); setHover(null); setDrag({ x0: X, y0: Y, x1: X, y1: Y }); }}
         onPointerMove={(e) => { const { X, Y } = at(e); if (drag) setDrag({ ...drag, x1: X, y1: Y }); else pick(X, Y); }}
         onPointerUp={endDrag} onPointerCancel={() => setDrag(null)}

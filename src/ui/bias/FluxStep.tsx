@@ -71,8 +71,8 @@ export function FluxStep({ pop, cuts }: { pop: Population; cuts: Cuts }) {
   return (
     <figure className="ba">
       <div className="ba-grid two">
-        <Panel title="Before the survey: all transiting planets" points={all} st={pop.meta.s_thresh} calc={0} />
-        <Panel title="After the survey: detected planets" points={det} st={pop.meta.s_thresh} calc={calc} />
+        <Panel title="Population: all transiting planets" points={all} st={pop.meta.s_thresh} calc={0} />
+        <Panel title="Detected by survey" points={det} st={pop.meta.s_thresh} calc={calc} />
       </div>
       <figcaption>
         <span>{R_ROCKY[0]} to {R_ROCKY[1].toFixed(2)} R⊕ (0.5 to 5 M⊕), P1 + P4 + P5, {pop.meta.realisations} realisations together</span>

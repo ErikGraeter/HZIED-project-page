@@ -79,7 +79,7 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
         </div>
       </div>
       <div className="ba-grid">
-        <Panel title="Before the survey, f(R) ∝ 1/R" yMax={yMax} yTicks={ticks} yLabel="probability density">
+        <Panel title="Population, f(R) ∝ 1/R" yMax={yMax} yTicks={ticks} yLabel="probability density">
           {(y) => <><Means p={before} y={y} top={yMax} />{sim
             ? <Curves hot={steps(S.before.hot.hist, y)} cold={steps(S.before.cold.hist, y)} />
             : <Curves hot={smooth(R_GRID.map(fRocky), y)} cold={smooth(R_GRID.map(fRocky), y)} />}</>}
@@ -87,7 +87,7 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
         <Panel title="Completeness, C(R)" yMax={1.05} yTicks={[0, 0.25, 0.5, 0.75, 1]} yLabel="fraction detectable">
           {(y) => <Curves hot={smooth(C.hot, y)} cold={smooth(C.cold, y)} />}
         </Panel>
-        <Panel title="After the survey, f(R) C(R)" yMax={yMax} yTicks={ticks} yLabel="probability density">
+        <Panel title="Detected by survey, f(R) C(R)" yMax={yMax} yTicks={ticks} yLabel="probability density">
           {(y) => <><Means p={after} y={y} top={yMax} />{sim
             ? <Curves hot={steps(S.after.hot.hist, y)} cold={steps(S.after.cold.hist, y)} />
             : <Curves hot={smooth(calc.hot.density, y)} cold={smooth(calc.cold.density, y)} />}</>}
@@ -103,7 +103,7 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
       <div className="table-scroll">
         <table className="prov bias-table ba-table">
           <thead>
-            <tr><th rowSpan={2}>Mean radius [R⊕], {SETS[set].label}</th><th colSpan={3}>Before the survey</th><th colSpan={3}>After the survey</th></tr>
+            <tr><th rowSpan={2}>Mean radius [R⊕], {SETS[set].label}</th><th colSpan={3}>Population</th><th colSpan={3}>Detected by survey</th></tr>
             <tr><th className="hot">Hot</th><th className="cold">Cold</th><th>ΔR</th><th className="hot">Hot</th><th className="cold">Cold</th><th>ΔR</th></tr>
           </thead>
           <tbody>

@@ -67,24 +67,24 @@ export default function BiasPage() {
             <div className="bias-grid">
               <figure className="bias-fig">
                 <div className="seg bias-stage" role="group" aria-label="Planets shown">
-                  {([['before', 'Before the survey'], ['after', 'After the survey'], ['both', 'Overlay']] as const).map(([k, l]) => <button key={k} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
+                  {([['before', 'Population'], ['after', 'Detected by survey'], ['both', 'Overlay']] as const).map(([k, l]) => <button key={k} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
                 </div>
                 <BiasPlot pop={pop} planets={planets} summary={sum} cuts={cuts} stage={stage} windowOnly={filters.flux} rockyOnly={filters.mass} />
                 <figcaption>
                   <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
                   {stage === 'both' && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
-                  {stage !== 'after' && <span><i className="lg-dash" style={{ borderColor: 'var(--hot-soft)' }} /><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> mean before, hot and cold</span>}
-                  {stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean after, hot and cold</span>}
+                  {stage !== 'after' && <span><i className="lg-dash" style={{ borderColor: 'var(--hot-soft)' }} /><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> mean of the population, hot and cold</span>}
+                  {stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean of the detected planets, hot and cold</span>}
                   <span>bands: standard error</span>
                   <span className="bias-hint">Drag to zoom, double-click to reset</span>
                 </figcaption>
                 <dl className="bias-readout">
-                  <div><dt>Hot / cold before</dt><dd>{sum.hot.transiting} / {sum.cold.transiting}</dd></div>
-                  <div><dt>ΔR before the survey</dt><dd>{sgn(sum.hot.before.mean - sum.cold.before.mean, 3)} <small>± {fmt(Math.hypot(sum.hot.before.se, sum.cold.before.se), 3)} R⊕</small></dd></div>
+                  <div><dt>Population, hot / cold</dt><dd>{sum.hot.transiting} / {sum.cold.transiting}</dd></div>
+                  <div><dt>ΔR of the population</dt><dd>{sgn(sum.hot.before.mean - sum.cold.before.mean, 3)} <small>± {fmt(Math.hypot(sum.hot.before.se, sum.cold.before.se), 3)} R⊕</small></dd></div>
                   <div><dt>Detected, all fluxes</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
-                  <div><dt>Hot / cold after</dt><dd>{sum.hot.detected} / {sum.cold.detected}</dd></div>
-                  <div><dt>ΔR after the survey</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>± {fmt(Math.hypot(sum.hot.seDet, sum.cold.seDet), 3)} R⊕</small></dd></div>
-                  <div><dt>Welch t-test after, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>
+                  <div><dt>Detected, hot / cold</dt><dd>{sum.hot.detected} / {sum.cold.detected}</dd></div>
+                  <div><dt>ΔR of the detected planets</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>± {fmt(Math.hypot(sum.hot.seDet, sum.cold.seDet), 3)} R⊕</small></dd></div>
+                  <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>
                 </dl>
               </figure>
 
@@ -238,17 +238,17 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
       <section className="section bias-text" aria-labelledby="bias-who">
         <h2 id="bias-who">Which planets are lost, and what happens to the mean</h2>
         <div className="prose">
-          <h3>Before the survey</h3>
+          <h3>The population</h3>
           <p>Radii and periods of the simulated planets follow the occurrence rates of <a href="https://doi.org/10.3847/1538-3881/ac8fea" target="_blank" rel="noopener">Bergsten et al. (2022)</a>, derived from Kepler planets. The radius test uses planets of 0.5 to 5 M⊕, which have radii between <M>{row(Ra, o('='), n(0.87))}</M> and <M>{row(Rb, o('='), n(1.66), unit('R⊕'))}</M>. These planets lie below the radius valley, where the Bergsten et al. rates are proportional to <M>{row(n(1), o('/'), i('R'))}</M> for every period and stellar mass. Their radius distribution is therefore the same for every star and orbit, and so also for hot and cold planets:</p>
           <Eq num={12}>{row(fR, o('='), frac(n(1), row(i('R'), t('ln'), o('&#8289;'), o('('), Rb, o('/'), Ra, o(')'))), gap, t('for'), gap, Ra, o('≤'), i('R'), o('≤'), Rb)}</Eq>
-          <p>The radii are not uniformly distributed. Small planets are more common, and the density at 0.87 R⊕ is 1.9 times that at 1.66 R⊕. Only in <M>{row(t('log'), o('&#8289;'), '<mspace width="0.15em"/>', i('R'))}</M> is the distribution uniform. The selection bias does not need a particular shape of <M>{fR}</M>. It is enough that the shape is the same on both sides, which gives the same mean radius before the survey:</p>
+          <p>The radii are not uniformly distributed. Small planets are more common, and the density at 0.87 R⊕ is 1.9 times that at 1.66 R⊕. Only in <M>{row(t('log'), o('&#8289;'), '<mspace width="0.15em"/>', i('R'))}</M> is the distribution uniform. The selection bias does not need a particular shape of <M>{fR}</M>. It is enough that the shape is the same on both sides, which gives the same mean radius in the population:</p>
           <Eq num={13}>{row(avg('hot'), o('='), avg('cold'), o('='), row(o('∫'), i('R'), fR, dR), o('='), frac(row(Rb, o('−'), Ra), row(t('ln'), o('&#8289;'), o('('), Rb, o('/'), Ra, o(')'))), o('='), n('1.22'), unit('R⊕'), o('≡'), i('μ'))}</Eq>
-          <p>The simulated planets agree with this. All transiting planets of 0.5 to 5 M⊕ in the test window have a mean radius of 1.217 ± 0.006 R⊕ on the hot side and 1.224 ± 0.009 R⊕ on the cold side (P1, P4 and P5, five realisations). Plotted against the absorbed flux, they show no step at the threshold. The right panel shows the same planets after the survey. The value in brackets is the bias calculated below; the rest of the difference is statistical scatter.</p>
+          <p>The simulated planets agree with this. All transiting planets of 0.5 to 5 M⊕ in the test window have a mean radius of 1.217 ± 0.006 R⊕ on the hot side and 1.224 ± 0.009 R⊕ on the cold side (P1, P4 and P5, five realisations). Plotted against the absorbed flux, they show no step at the threshold. The right panel shows the planets of this population that the survey detects. The value in brackets is the bias calculated below; the rest of the difference is statistical scatter.</p>
         </div>
         <FluxStep pop={pop} cuts={cuts} />
         <div className="prose bias-after">
 
-          <h3>After the survey</h3>
+          <h3>Detected by the survey</h3>
           <p>The survey keeps a planet if its radius exceeds the limit of its star and orbit. The completeness <M>{CR}</M> is the fraction of stars and orbits on one side whose limit lies below <M>{i('R')}</M>. The detected planets then follow <M>{row(fR, CR)}</M>, with the mean</p>
           <Eq num={14}>{row(avg('det'), o('='), frac(row(o('∫'), i('R'), fR, CR, dR), row(o('∫'), fR, CR, dR)))}</Eq>
           <p>The transit requirement (2) does not depend on the radius. It multiplies <M>{i('C')}</M> by a constant that cancels in (14), and affects the mean only through the choice of stars that remain on each side. Subtracting the original mean <M>{i('μ')}</M> gives the shift caused by the survey:</p>
@@ -259,7 +259,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
         </div>
         <BeforeAfter pop={pop} cuts={cuts} />
         <div className="prose bias-after">
-          <p>After four years with S/N ≥ 7.1 the distribution looks almost flat. The small planets are still more common in space, but <M>{CR}</M> rises roughly as fast as <M>{fR}</M> falls, so the survey detects a smaller fraction of them.</p>
+          <p>After four years with S/N ≥ 7.1 the distribution looks almost flat. The small planets are still more common in the population, but <M>{CR}</M> rises roughly as fast as <M>{fR}</M> falls, so the survey detects a smaller fraction of them.</p>
           <h3>Which side shifts more</h3>
           <p>If all stars and orbits of one side had the same limit <M>{Rm}</M> between <M>{Ra}</M> and <M>{Rb}</M>, the completeness would jump from 0 to 1 at this radius, and (12) and (14) would give</p>
           <Eq num={17}>{row(avg('det'), o('='), frac(row(Rb, o('−'), Rm), row(t('ln'), o('&#8289;'), o('('), Rb, o('/'), Rm, o(')'))))}</Eq>
@@ -298,7 +298,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
           </div>
           <div className="table-scroll">
             <table className="prov bias-table">
-              <caption>ΔR = ⟨R⟩<sub>hot</sub> − ⟨R⟩<sub>cold</sub> in R⊕ after the survey, calculated from (16) for 0.5 to 5 M⊕ and at least three transits. Before the survey ΔR = 0.</caption>
+              <caption>ΔR = ⟨R⟩<sub>hot</sub> − ⟨R⟩<sub>cold</sub> in R⊕ for the detected planets, calculated from (16) for 0.5 to 5 M⊕ and at least three transits. In the population ΔR = 0.</caption>
               <thead><tr><th>Sample and criterion</th>{years.map((y) => <th key={y}>{y} yr</th>)}</tr></thead>
               <tbody>
                 {table.flatMap(({ s, rows: rr }) => rr.map((r, k) => (
