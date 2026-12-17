@@ -79,7 +79,7 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
         </div>
       </div>
       <div className="ba-grid">
-        <Panel title="Before the survey, f(R)" yMax={yMax} yTicks={ticks} yLabel="probability density">
+        <Panel title="Before the survey, f(R) ∝ 1/R" yMax={yMax} yTicks={ticks} yLabel="probability density">
           {(y) => <><Means p={before} y={y} top={yMax} />{sim
             ? <Curves hot={steps(S.before.hot.hist, y)} cold={steps(S.before.cold.hist, y)} />
             : <Curves hot={smooth(R_GRID.map(fRocky), y)} cold={smooth(R_GRID.map(fRocky), y)} />}</>}
@@ -97,6 +97,7 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
         <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /> hot, 280 to 2000 W m⁻²</span>
         <span><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> cold, 10 to 280 W m⁻²</span>
         <span>vertical lines: mean radius</span>
+        <span>planets of 0.5 to 5 M⊕, radii from Bergsten et al. (2022)</span>
         <span>{cuts.years} yr, at least {cuts.nMin} transit{cuts.nMin > 1 ? 's' : ''}, {cutText} (set above)</span>
       </figcaption>
       <div className="table-scroll">
