@@ -13,10 +13,13 @@ const FONT = '"Inter Variable", Inter, system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 interface View { x: [number, number]; y: [number, number] }
-interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; showLost: boolean; windowOnly: boolean; rockyOnly: boolean }
+/** Planets and means shown: all transiting planets, the detected ones, or both. */
+export type Stage = 'before' | 'after' | 'both';
+interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; stage: Stage; windowOnly: boolean; rockyOnly: boolean }
 
 export function BiasPlot(props: Props) {
-  const { pop, planets, summary, cuts, showLost, windowOnly, rockyOnly } = props;
+  const { pop, planets, summary, cuts, stage, windowOnly, rockyOnly } = props;
+  const showLost = stage !== 'after', overlay = stage === 'both';
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [zoom, setZoom] = useState<View | null>(null);
@@ -30,7 +33,7 @@ export function BiasPlot(props: Props) {
     return () => ro.disconnect();
   }, []);
   useEffect(() => setZoom(null), [windowOnly, rockyOnly]);
-  useEffect(() => setHover(null), [planets, showLost, zoom]);
+  useEffect(() => setHover(null), [planets, stage, zoom]);
 
   const { w, h } = size;
   const small = w < 520;
@@ -85,25 +88,33 @@ export function BiasPlot(props: Props) {
         g.beginPath(); g.arc(X, Y, r, 0, 6.2832); g.fill();
       }
     };
-    if (showLost) dots(false, 1.3, 'rgba(246,206,120,0.5)');
+    if (overlay) dots(false, 1.3, 'rgba(246,206,120,0.5)');
+    else if (showLost) dots(false, small ? 1.5 : 1.9, 'rgba(226,232,242,0.5)');
     dots(true, small ? 1.5 : 1.9, 'rgba(226,232,242,0.5)');
 
     // threshold and means
     const { s_thresh: st, window: [s0, s1] } = pop.meta;
     g.strokeStyle = 'rgba(246,236,222,0.85)'; g.setLineDash([6, 5]);
     g.beginPath(); g.moveTo(x(st), y1); g.lineTo(x(st), y0); g.stroke(); g.setLineDash([]);
-    const tag = (s: string, X: number, Y: number, col: string, align: CanvasTextAlign) => {
-      g.font = `600 12.5px ${FONT}`; g.textAlign = align; g.textBaseline = 'bottom';
+    const tag = (s: string, X: number, Y: number, col: string, align: CanvasTextAlign, light = false) => {
+      g.font = light ? `500 11.5px ${FONT}` : `600 12.5px ${FONT}`; g.textAlign = align; g.textBaseline = 'bottom';
       const tw = g.measureText(s).width, L = align === 'right' ? X - tw : X;
       g.fillStyle = 'rgba(5,7,11,0.86)'; g.fillRect(L - 4, Y - 16, tw + 8, 18);
       g.fillStyle = col; g.fillText(s, X, Y);
     };
     for (const [o, a, b, col, rgb, hot] of [[summary.hot, s1, st, C.hot, C.hotRGB, true], [summary.cold, st, s0, C.cold, C.coldRGB, false]] as const) {
-      if (!Number.isFinite(o.seDet)) continue;
+      if (showLost && Number.isFinite(o.before.se)) {
+        const Y = y(o.before.mean), light = hot ? '#FFA06A' : '#79C8F2';
+        if (!overlay) { g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), y(o.before.mean + o.before.se), x(b) - x(a), y(o.before.mean - o.before.se) - y(o.before.mean + o.before.se)); }
+        g.strokeStyle = light; g.lineWidth = 2; g.setLineDash([7, 4]);
+        g.beginPath(); g.moveTo(x(a), Y); g.lineTo(x(b), Y); g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+        tag(`before: ${o.before.mean.toFixed(2)} R⊕`, x(st) + (hot ? -8 : 8), Y + 22, light, hot ? 'right' : 'left', true);
+      }
+      if (stage === 'before' || !Number.isFinite(o.seDet)) continue;
       const Yt = y(o.meanDet + o.seDet), Yb = y(o.meanDet - o.seDet);
       g.fillStyle = `rgba(${rgb},0.35)`; g.fillRect(x(a), Yt, x(b) - x(a), Yb - Yt);
       g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x(a), y(o.meanDet)); g.lineTo(x(b), y(o.meanDet)); g.stroke(); g.lineWidth = 1;
-      tag(`⟨R⟩ = ${o.meanDet.toFixed(2)} R⊕`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? '#FFA06A' : '#79C8F2', hot ? 'right' : 'left');
+      tag(`${overlay ? 'after: ' : '⟨R⟩ = '}${o.meanDet.toFixed(2)} R⊕`, x(st) + (hot ? -8 : 8), Yt - 5, hot ? '#FFA06A' : '#79C8F2', hot ? 'right' : 'left');
     }
     g.font = `italic 12px ${FONT}`; g.fillStyle = C.ink2; g.textAlign = 'left'; g.textBaseline = 'bottom';
     g.fillText(`S_thresh = ${st}`, x(st) + 6, y0 - 6);
@@ -138,7 +149,7 @@ export function BiasPlot(props: Props) {
   };
 
   const i = hover?.q.i ?? 0;
-  const why = hover && !hover.q.detected ? [
+  const why = hover && stage !== 'before' && !hover.q.detected ? [
     hover.q.n < cuts.nMin ? `${hover.q.n} of ${cuts.nMin} transits` : '',
     cuts.useSnr && hover.q.snr < cuts.snr ? `S/N below ${cuts.snr}` : '',
     cuts.useDepth && pop.ppm[i] < cuts.ppm ? `depth below ${cuts.ppm} ppm` : '',
@@ -146,7 +157,7 @@ export function BiasPlot(props: Props) {
   return (
     <div className="bias-plot">
       <canvas ref={ref} role="img"
-        aria-label={`Planet radius versus absorbed flux. Mean radius of detected planets: hot ${summary.hot.meanDet.toFixed(2)}, cold ${summary.cold.meanDet.toFixed(2)} Earth radii.`}
+        aria-label={`Planet radius versus absorbed flux. Mean radius before the survey: hot ${summary.hot.before.mean.toFixed(2)}, cold ${summary.cold.before.mean.toFixed(2)}; of the detected planets: hot ${summary.hot.meanDet.toFixed(2)}, cold ${summary.cold.meanDet.toFixed(2)} Earth radii.`}
         onPointerDown={(e) => { if (e.pointerType !== 'mouse' || e.button) return; const { X, Y } = at(e); e.currentTarget.setPointerCapture(e.pointerId); setHover(null); setDrag({ x0: X, y0: Y, x1: X, y1: Y }); }}
         onPointerMove={(e) => { const { X, Y } = at(e); if (drag) setDrag({ ...drag, x1: X, y1: Y }); else pick(X, Y); }}
         onPointerUp={endDrag} onPointerCancel={() => setDrag(null)}
@@ -155,7 +166,7 @@ export function BiasPlot(props: Props) {
       {zoom && <button className="btn bias-reset" onClick={() => setZoom(null)}>Reset zoom</button>}
       {hover && (
         <div className="tooltip" style={{ opacity: 1, left: hover.x, top: hover.y, transform: `translate(${hover.x > w / 2 ? 'calc(-100% - 14px)' : '14px'}, ${hover.y < 110 ? '0' : hover.y > h - 110 ? '-100%' : '-50%'})` }}>
-          <div className="tt-head">{hover.q.detected ? 'Detected' : 'Not detected'}</div>
+          <div className="tt-head">{stage === 'before' ? 'Transiting planet' : hover.q.detected ? 'Detected' : 'Not detected'}</div>
           <dl>
             <dt>Radius</dt><dd>{pop.R[i].toFixed(2)} R⊕</dd>
             <dt>Absorbed flux</dt><dd>{pop.S[i] < 100 ? pop.S[i].toFixed(1) : Math.round(pop.S[i]).toLocaleString('en-US')} W m⁻²</dd>

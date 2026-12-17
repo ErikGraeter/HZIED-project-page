@@ -86,6 +86,8 @@ export interface SideSummary {
   rStar: number; rMinSnr: number; rMinDepth: number;
   /** Mean radius with enough transits (no further cut) and of the detected planets. */
   meanAll: number; meanDet: number; seDet: number;
+  /** Mean radius of all transiting planets, before the survey. */
+  before: MeanSe;
 }
 export interface Summary { hot: SideSummary; cold: SideSummary; test: TTest | null }
 
@@ -111,6 +113,7 @@ export function summarise(p: Population, planets: Planet[], c: Cuts): Summary {
       rMinSnr: median(ok.map((q) => rMinSnr(p.Rs[q.i], p.nsr[q.i], q.n, p.T[q.i], c.snr, rsun))),
       rMinDepth: median(ok.map((q) => rMinDepth(p.Rs[q.i], c.ppm, rsun))),
       meanAll: mean(ok.map((q) => p.R[q.i])), meanDet: m,
+      before: meanSe(all.map((q) => p.R[q.i])),
       seDet: det.length > 1 ? Math.sqrt(det.reduce((a, r) => a + (r - m) ** 2, 0) / (det.length - 1) / det.length) : NaN,
     };
   };

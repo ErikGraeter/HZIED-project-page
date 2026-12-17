@@ -8,7 +8,7 @@ import {
 } from '../../model/selection';
 import { fmt, fmtSigma, signed } from '../format';
 import { BeforeAfter } from './BeforeAfter';
-import { BiasPlot } from './BiasPlot';
+import { BiasPlot, type Stage } from './BiasPlot';
 import { FluxStep } from './FluxStep';
 import {
   Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
@@ -37,7 +37,7 @@ export default function BiasPage() {
   const [cuts, setCuts] = useState<Cuts>(START);
   const [samples, setSamples] = useState<Record<BiasSample, boolean>>({ P1: true, P4: true, P5: true });
   const [filters, setFilters] = useState<Filters>({ mass: true, flux: false });
-  const [showLost, setShowLost] = useState(true);
+  const [stage, setStage] = useState<Stage>('both');
   const [real, setReal] = useState(0);
   const set = (c: Partial<Cuts>) => setCuts((p) => ({ ...p, ...c }));
 
@@ -66,22 +66,25 @@ export default function BiasPage() {
           {!pop || !sum ? <div className="bias-wait" role="status">{error || 'Loading the population'}</div> : (
             <div className="bias-grid">
               <figure className="bias-fig">
-                <BiasPlot pop={pop} planets={planets} summary={sum} cuts={cuts} showLost={showLost} windowOnly={filters.flux} rockyOnly={filters.mass} />
+                <div className="seg bias-stage" role="group" aria-label="Planets shown">
+                  {([['before', 'Before the survey'], ['after', 'After the survey'], ['both', 'Overlay']] as const).map(([k, l]) => <button key={k} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
+                </div>
+                <BiasPlot pop={pop} planets={planets} summary={sum} cuts={cuts} stage={stage} windowOnly={filters.flux} rockyOnly={filters.mass} />
                 <figcaption>
-                  <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> detected</span>
-                  {showLost && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
-                  <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /> mean, 280 to 2000 W m⁻²</span>
-                  <span><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean, 10 to 280 W m⁻²</span>
+                  <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
+                  {stage === 'both' && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
+                  {stage !== 'after' && <span><i className="lg-dash" style={{ borderColor: 'var(--hot-soft)' }} /><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> mean before, hot and cold</span>}
+                  {stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean after, hot and cold</span>}
                   <span>bands: standard error</span>
                   <span className="bias-hint">Drag to zoom, double-click to reset</span>
                 </figcaption>
                 <dl className="bias-readout">
+                  <div><dt>Hot / cold before</dt><dd>{sum.hot.transiting} / {sum.cold.transiting}</dd></div>
+                  <div><dt>ΔR before the survey</dt><dd>{sgn(sum.hot.before.mean - sum.cold.before.mean, 3)} <small>± {fmt(Math.hypot(sum.hot.before.se, sum.cold.before.se), 3)} R⊕</small></dd></div>
                   <div><dt>Detected, all fluxes</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
-                  <div><dt>Hot / cold in the test</dt><dd>{sum.hot.detected} / {sum.cold.detected}</dd></div>
-                  <div><dt>⟨R⟩ hot</dt><dd>{fmt(sum.hot.meanDet, 3)} <small>± {fmt(sum.hot.seDet, 3)} R⊕</small></dd></div>
-                  <div><dt>⟨R⟩ cold</dt><dd>{fmt(sum.cold.meanDet, 3)} <small>± {fmt(sum.cold.seDet, 3)} R⊕</small></dd></div>
-                  <div><dt>ΔR, hot minus cold</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>R⊕</small></dd></div>
-                  <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>
+                  <div><dt>Hot / cold after</dt><dd>{sum.hot.detected} / {sum.cold.detected}</dd></div>
+                  <div><dt>ΔR after the survey</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>± {fmt(Math.hypot(sum.hot.seDet, sum.cold.seDet), 3)} R⊕</small></dd></div>
+                  <div><dt>Welch t-test after, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>
                 </dl>
               </figure>
 
@@ -125,7 +128,6 @@ export default function BiasPage() {
                   <div className="bias-chips">
                     <button aria-pressed={filters.mass} onClick={() => setFilters((f) => ({ ...f, mass: !f.mass }))}>0.5 to 5 M⊕</button>
                     <button aria-pressed={filters.flux} onClick={() => setFilters((f) => ({ ...f, flux: !f.flux }))}>10 to 2000 W m⁻²</button>
-                    <button aria-pressed={showLost} onClick={() => setShowLost((v) => !v)}>Undetected</button>
                   </div>
                 </div>
                 <div className="ctl">
