@@ -9,6 +9,7 @@ import {
 import { fmt, fmtSigma, signed } from '../format';
 import { BeforeAfter } from './BeforeAfter';
 import { BiasPlot } from './BiasPlot';
+import { FluxStep } from './FluxStep';
 import {
   Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
 } from './Equation';
@@ -240,7 +241,10 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
           <Eq num={12}>{row(fR, o('='), frac(n(1), row(i('R'), t('ln'), o('&#8289;'), o('('), Rb, o('/'), Ra, o(')'))), gap, t('for'), gap, Ra, o('≤'), i('R'), o('≤'), Rb)}</Eq>
           <p>The radii are not uniformly distributed. Small planets are more common, and the density at 0.87 R⊕ is 1.9 times that at 1.66 R⊕. Only in <M>{row(t('log'), o('&#8289;'), '<mspace width="0.15em"/>', i('R'))}</M> is the distribution uniform. The selection bias does not need a particular shape of <M>{fR}</M>. It is enough that the shape is the same on both sides, which gives the same mean radius before the survey:</p>
           <Eq num={13}>{row(avg('hot'), o('='), avg('cold'), o('='), row(o('∫'), i('R'), fR, dR), o('='), frac(row(Rb, o('−'), Ra), row(t('ln'), o('&#8289;'), o('('), Rb, o('/'), Ra, o(')'))), o('='), n('1.22'), unit('R⊕'), o('≡'), i('μ'))}</Eq>
-          <p>The simulated planets agree with this. All transiting planets of 0.5 to 5 M⊕ in the test window have a mean radius of 1.217 ± 0.006 R⊕ on the hot side and 1.224 ± 0.009 R⊕ on the cold side (P1, P4 and P5, five realisations).</p>
+          <p>The simulated planets agree with this. All transiting planets of 0.5 to 5 M⊕ in the test window have a mean radius of 1.217 ± 0.006 R⊕ on the hot side and 1.224 ± 0.009 R⊕ on the cold side (P1, P4 and P5, five realisations). Plotted against the absorbed flux, they show no step at the threshold. The right panel shows the same planets after the survey. The value in brackets is the bias calculated below; the rest of the difference is statistical scatter.</p>
+        </div>
+        <FluxStep pop={pop} cuts={cuts} />
+        <div className="prose bias-after">
 
           <h3>After the survey</h3>
           <p>The survey keeps a planet if its radius exceeds the limit of its star and orbit. The completeness <M>{CR}</M> is the fraction of stars and orbits on one side whose limit lies below <M>{i('R')}</M>. The detected planets then follow <M>{row(fR, CR)}</M>, with the mean</p>

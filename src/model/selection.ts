@@ -219,6 +219,19 @@ export function simulated(p: Population, samples: Record<BiasSample, boolean>, c
   return { before: { hot: one(v.before.hot), cold: one(v.before.cold) }, after: { hot: one(v.after.hot), cold: one(v.after.cold) } };
 }
 
+/** Planets of 0.5 to 5 M⊕ in the test window, all samples and realisations. */
+export function testPlanets(p: Population, c: Cuts): { S: number; R: number; detected: boolean }[] {
+  const on = { P1: true, P4: true, P5: true };
+  return Array.from({ length: p.meta.realisations }, (_, k) => evaluate(p, on, k, c, { mass: true, flux: true }))
+    .flat().map((q) => ({ S: p.S[q.i], R: p.R[q.i], detected: q.detected }));
+}
+
+export interface MeanSe { n: number; mean: number; se: number }
+export function meanSe(v: number[]): MeanSe {
+  const mu = mean(v);
+  return { n: v.length, mean: mu, se: v.length > 1 ? Math.sqrt(v.reduce((a, r) => a + (r - mu) ** 2, 0) / (v.length - 1) / v.length) : NaN };
+}
+
 // ── Worked example: one planet around one host ──────────────────────────────
 export interface Host { name: string; note: string; R: number; M: number; Teff: number; nsr: number }
 /** Round values close to the medians of the population's hosts. */

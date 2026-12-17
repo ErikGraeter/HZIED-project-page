@@ -683,3 +683,8 @@ table.ba-table th[colspan] { text-align: center; }
 table.ba-table tr.on td { color: var(--ink); background: rgba(246, 236, 222, 0.06); }
 @media (max-width: 760px) { .ba-grid { grid-template-columns: minmax(0, 1fr); } .ba-panel { max-width: 420px; } }
 table.ba-table thead tr:nth-child(2) th:first-child { text-align: right; }
+.ba-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flux-read { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 8px 0 0; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.flux-read .h { color: var(--hot-soft); }
+.flux-read .c { color: var(--cold-soft); }
+@media (max-width: 760px) { .ba-grid.two { grid-template-columns: minmax(0, 1fr); } }

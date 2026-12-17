@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePopulation, evaluate, expectedDelta, limitRatio, limitsAt, simulated, summarise, surveyed, R_GRID, type Cuts, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePopulation, evaluate, expectedDelta, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, R_GRID, type Cuts, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -57,6 +57,12 @@ describe('selection bias', () => {
     for (let i = 0; i < pop.meta.n; i++) if (pop.M[i] >= 0.5 && pop.M[i] <= 5) {
       expect(pop.R[i]).toBeGreaterThan(R_ROCKY[0] - 0.001); expect(pop.R[i]).toBeLessThan(R_ROCKY[1] + 0.001);
     }
+  });
+  it('shows no step at the threshold before the survey', () => {
+    const q = testPlanets(pop, cuts(4));
+    const h = meanSe(q.filter((x) => x.S > 280).map((x) => x.R)), k = meanSe(q.filter((x) => x.S <= 280).map((x) => x.R));
+    expect([h.n, k.n]).toEqual([1402, 606]);
+    expect(Math.abs(h.mean - k.mean)).toBeLessThan(Math.hypot(h.se, k.se));
   });
   it('turns identical radii into different means', () => {
     const s = { useSnr: true }, d = { useDepth: true };
