@@ -1,0 +1,114 @@
+// Radius distributions before and after the survey, with the completeness that
+// connects them.  Cuts and observing time come from the controls of the main plot.
+
+import { useMemo, useState } from 'react';
+import { R_BINS, R_GRID, beforeAfter, type BiasSample, type Cuts, type Population, type SidePair } from '../../model/selection';
+import { signed } from '../format';
+
+const W = 320, H = 230, m = { l: 46, r: 8, t: 12, b: 36 };
+const R0 = R_GRID[0], R1 = R_GRID[R_GRID.length - 1];
+const X = (r: number) => m.l + ((r - R0) / (R1 - R0)) * (W - m.l - m.r);
+
+function Panel({ title, yMax, yTicks, yLabel, children }: { title: string; yMax: number; yTicks: number[]; yLabel: string; children: (y: (v: number) => number) => React.ReactNode }) {
+  const y = (v: number) => H - m.b - (v / yMax) * (H - m.t - m.b);
+  return (
+    <div className="ba-panel">
+      <h4>{title}</h4>
+      <div className="chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+          <g className="grid">{yTicks.map((v) => <line key={v} x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} />)}</g>
+          <g className="axis">
+            {yTicks.map((v) => <text key={v} x={m.l - 5} y={y(v) + 3.5} textAnchor="end">{v}</text>)}
+            {[1, 1.5, 2, 2.5, 3, 3.5].map((v) => <text key={v} x={X(v)} y={H - m.b + 15} textAnchor="middle">{v}</text>)}
+          </g>
+          <text className="lbl" x={(m.l + W - m.r) / 2} y={H - 4} textAnchor="middle">planet radius R [R⊕]</text>
+          <text className="lbl" transform={`translate(9 ${(H - m.b + m.t) / 2}) rotate(-90)`} textAnchor="middle">{yLabel}</text>
+          {children(y)}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+const steps = (d: number[], y: (v: number) => number) =>
+  d.map((v, k) => `${k ? 'L' : 'M'}${X(R_BINS[k])} ${y(v)}L${X(R_BINS[k + 1])} ${y(v)}`).join('');
+
+/** Hot solid, cold dashed, so that identical curves stay visible as two. */
+function Curves({ hot, cold }: { hot: string; cold: string }) {
+  return <><path d={hot} fill="none" stroke="var(--hot)" strokeWidth={2} /><path d={cold} fill="none" stroke="var(--cold-soft)" strokeWidth={2} strokeDasharray="5 4" /></>;
+}
+function Means({ p, y, top }: { p: SidePair; y: (v: number) => number; top: number }) {
+  return (
+    <>
+      {([['hot', 'var(--hot)', ''], ['cold', 'var(--cold-soft)', '5 4']] as const).map(([k, c, dash]) =>
+        <line key={k} x1={X(p[k])} x2={X(p[k])} y1={y(0)} y2={y(top)} stroke={c} strokeWidth={1.5} strokeDasharray={dash} opacity={0.75} />)}
+    </>
+  );
+}
+
+const SETS: Record<'P4' | 'P5' | 'all', { label: string; on: Record<BiasSample, boolean> }> = {
+  P4: { label: 'P4', on: { P1: false, P4: true, P5: false } },
+  P5: { label: 'P5', on: { P1: false, P4: false, P5: true } },
+  all: { label: 'P1 + P4 + P5', on: { P1: true, P4: true, P5: true } },
+};
+
+export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
+  const [set, setSet] = useState<keyof typeof SETS>('P5');
+  const [same, setSame] = useState(true);
+  const d = useMemo(() => beforeAfter(pop, SETS[set].on, cuts), [pop, set, cuts]);
+  const c = same ? d.control : d.simulated;
+  const yMax = 0.9;
+  const cutText = [cuts.useSnr && `S/N ≥ ${cuts.snr}`, cuts.useDepth && `δ ≥ ${cuts.ppm} ppm`].filter(Boolean).join(' and ') || 'no S/N or depth cut';
+  const num = (v: number, e?: number) => (Number.isFinite(v) ? <>{v.toFixed(2)}{e !== undefined && <span className="ba-se"> ± {e.toFixed(2)}</span>}</> : '–');
+  const diff = (p: SidePair) => (Number.isFinite(p.hot - p.cold) ? (Math.abs(p.hot - p.cold) < 5e-4 ? '0' : signed(p.hot - p.cold, 2)) : '–');
+  return (
+    <figure className="ba">
+      <div className="ba-ctl">
+        <div className="bias-chips" role="group" aria-label="Radii">
+          <button aria-pressed={same} onClick={() => setSame(true)}>Same radii on both sides (control)</button>
+          <button aria-pressed={!same} onClick={() => setSame(false)}>Radii as simulated</button>
+        </div>
+        <div className="bias-chips" role="group" aria-label="Sample">
+          {(Object.keys(SETS) as (keyof typeof SETS)[]).map((k) => <button key={k} aria-pressed={set === k} onClick={() => setSet(k)}>{SETS[k].label}</button>)}
+        </div>
+      </div>
+      <div className="ba-grid">
+        <Panel title="Before the survey, f(R)" yMax={yMax} yTicks={[0, 0.2, 0.4, 0.6, 0.8]} yLabel="probability density">
+          {(y) => <><Means p={c.before} y={y} top={yMax} /><Curves hot={steps(c.histBefore.hot, y)} cold={steps(c.histBefore.cold, y)} /></>}
+        </Panel>
+        <Panel title="Completeness, C(R)" yMax={1.05} yTicks={[0, 0.25, 0.5, 0.75, 1]} yLabel="fraction detectable">
+          {(y) => {
+            const line = (v: number[]) => v.map((q, k) => `${k ? 'L' : 'M'}${X(R_GRID[k])} ${y(q)}`).join('');
+            return <Curves hot={line(d.completeness.hot)} cold={line(d.completeness.cold)} />;
+          }}
+        </Panel>
+        <Panel title="After the survey, f(R) C(R)" yMax={yMax} yTicks={[0, 0.2, 0.4, 0.6, 0.8]} yLabel="probability density">
+          {(y) => <><Means p={c.after} y={y} top={yMax} /><Curves hot={steps(c.histAfter.hot, y)} cold={steps(c.histAfter.cold, y)} /></>}
+        </Panel>
+      </div>
+      <figcaption>
+        <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /> hot, 280 to 2000 W m⁻²</span>
+        <span><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> cold, 10 to 280 W m⁻²</span>
+        <span>vertical lines: mean radius</span>
+        <span>{cuts.years} yr, at least {cuts.nMin} transit{cuts.nMin > 1 ? 's' : ''}, {cutText} (set above)</span>
+      </figcaption>
+      <div className="table-scroll">
+        <table className="prov bias-table ba-table">
+          <thead>
+            <tr><th rowSpan={2}>Mean radius [R⊕], {SETS[set].label}</th><th colSpan={3}>Before the survey</th><th colSpan={3}>After the survey</th></tr>
+            <tr><th className="hot">Hot</th><th className="cold">Cold</th><th>ΔR</th><th className="hot">Hot</th><th className="cold">Cold</th><th>ΔR</th></tr>
+          </thead>
+          <tbody>
+            {([['Same radii on both sides', d.control, false], ['Radii as simulated', d.simulated, true]] as const).map(([name, r, err]) => (
+              <tr key={name} className={(name === 'Radii as simulated') === !same ? 'on' : ''}>
+                <td>{name}</td>
+                <td>{num(r.before.hot, err ? d.seBefore.hot : undefined)}</td><td>{num(r.before.cold, err ? d.seBefore.cold : undefined)}</td><td><b>{diff(r.before)}</b></td>
+                <td>{num(r.after.hot)}</td><td>{num(r.after.cold)}</td><td><b>{diff(r.after)}</b></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}

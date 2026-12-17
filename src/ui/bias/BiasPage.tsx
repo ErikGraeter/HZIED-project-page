@@ -7,6 +7,7 @@ import {
   type BiasSample, type Cuts, type Filters, type Population, type SelectionMeta, type SideSummary,
 } from '../../model/selection';
 import { fmt, fmtSigma, signed } from '../format';
+import { BeforeAfter } from './BeforeAfter';
 import { BiasPlot } from './BiasPlot';
 import {
   Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
@@ -234,18 +235,35 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
       <section className="section bias-text" aria-labelledby="bias-who">
         <h2 id="bias-who">Which planets are lost, and what happens to the mean</h2>
         <div className="prose">
-          <p>The planets in the simulation have radii between 0.75 and 3.5 R⊕. Losing the small ones raises the mean radius of those that remain:</p>
-          <Eq num={12}>{row(sub(row(o('⟨'), i('R'), o('⟩')), t('det')), o('='), frac(row(o('∫'), i('R'), i('f'), o('('), i('R'), o(')'), i('C'), o('('), i('R'), o(')'), t('d'), i('R')), row(o('∫'), i('f'), o('('), i('R'), o(')'), i('C'), o('('), i('R'), o(')'), t('d'), i('R'))))}</Eq>
-          <p>Here <M>{row(i('f'), o('('), i('R'), o(')'))}</M> is the radius distribution of the transiting planets and <M>{row(i('C'), o('('), i('R'), o(')'))}</M> the fraction of stars and orbits whose radius limit lies below <M>{i('R')}</M>. If <M>{i('C')}</M> were the same on both sides of the threshold, both means would shift by the same amount for equal <M>{i('f')}</M>. The limits (6) and (10) show why it differs.</p>
+          <h3>Before the survey</h3>
+          <p>Let <M>{fR}</M> be the radius distribution of the transiting planets before any detection criterion is applied. If it is the same on both sides of the threshold, the mean radii agree:</p>
+          <Eq num={12}>{row(avg('hot'), o('='), avg('cold'), o('='), row(o('∫'), i('R'), fR, dR), o('='), i('μ'))}</Eq>
+          <p>The simulated planets fulfil this only approximately. For P1, P4 and P5 together, all transiting planets in the test window have a mean radius of 2.03 ± 0.01 R⊕ on the hot side and 2.10 ± 0.02 R⊕ on the cold side (five realisations). The occurrence rates of Bergsten et al. (2022) depend on period and stellar mass, and this makes the cold planets 3 % larger, opposite to the step expected from steam atmospheres. To separate this from the survey, the control case in the figure below gives both sides exactly the same <M>{fR}</M>. Stars, orbits and noise stay those of the population.</p>
+
+          <h3>After the survey</h3>
+          <p>The survey keeps a planet if its radius exceeds the limit of its star and orbit. The completeness <M>{CR}</M> is the fraction of stars and orbits on one side whose limit lies below <M>{i('R')}</M>. The detected planets then follow <M>{row(fR, CR)}</M>, with the mean</p>
+          <Eq num={13}>{row(avg('det'), o('='), frac(row(o('∫'), i('R'), fR, CR, dR), row(o('∫'), fR, CR, dR)))}</Eq>
+          <p>The transit requirement (2) does not depend on the radius. It multiplies <M>{i('C')}</M> by a constant that cancels in (13), and affects the mean only through the choice of stars that remain on each side. Subtracting the original mean <M>{i('μ')}</M> gives the shift caused by the survey:</p>
+          <Eq num={14}>{row(avg('det'), o('−'), i('μ'), o('='), frac(row(o('∫'), o('('), i('R'), o('−'), i('μ'), o(')'), fR, CR, dR), row(o('∫'), fR, CR, dR)), o('='), frac(row(t('Cov'), o('('), i('R'), o(','), i('C'), o(')')), row(o('⟨'), i('C'), o('⟩'))))}</Eq>
+          <p>Covariance and mean are taken over <M>{fR}</M>. Large planets are easier to detect, so <M>{i('C')}</M> never decreases with <M>{i('R')}</M>, the covariance cannot be negative, and the survey can only raise the mean. Each side has its own completeness, and <M>{i('μ')}</M> cancels in the difference:</p>
+          <Eq num={15}>{row(t('Δ'), i('R'), o('='), under(frac(cov('hot'), row(o('⟨'), sub(i('C'), t('hot')), o('⟩'))), 'shift of the hot mean'), o('−'), under(frac(cov('cold'), row(o('⟨'), sub(i('C'), t('cold')), o('⟩'))), 'shift of the cold mean'))}</Eq>
+          <p>This is the selection bias. Equal radii before the survey give equal radii after it if the two completeness curves are proportional to each other. Otherwise the two means generally shift by different amounts.</p>
+        </div>
+        <BeforeAfter pop={pop} cuts={cuts} />
+        <div className="prose bias-after">
+          <h3>Which side shifts more</h3>
+          <p>If all planets of one side had the same limit <M>{Rm}</M>, the completeness would jump from 0 to 1 at this radius. The mean of the planets above it changes with the limit as</p>
+          <Eq num={16}>{row(frac(row(t('d'), avg('det')), row(t('d'), Rm)), o('='), frac(row(i('f'), o('('), Rm, o(')')), row(`<msubsup>${o('∫')}${Rm}${o('∞')}</msubsup>`, fR, dR)), paren(avg('det'), o('−'), Rm), o('≥'), n(0))}</Eq>
+          <p>The bracket is positive because every detected planet is larger than the limit. A higher limit therefore means a larger mean radius, and the sign of ΔR follows from the side with the higher limit. In the population the limits are spread over a range of radii, and the completeness curves in the figure rise gradually. Their typical values on the two sides are compared with (6) and (10).</p>
           <p>Dividing the limit of a cold planet by that of a hot planet removes the observing time and the threshold:</p>
-          <Eq num={13}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), t('S/N')), subsup(i('R'), row(t('min'), o(','), t('hot')), t('S/N'))), o('≈'), under(frac(sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('cold')), sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('hot'))), 'host star'), o('×'), under(sup(paren(frac(sub(i('S'), t('hot')), sub(i('S'), t('cold')))), n('1/8')), 'orbit'))}</Eq>
+          <Eq num={17}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), t('S/N')), subsup(i('R'), row(t('min'), o(','), t('hot')), t('S/N'))), o('≈'), under(frac(sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('cold')), sub(row(o('('), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')), o(')')), t('hot'))), 'host star'), o('×'), under(sup(paren(frac(sub(i('S'), t('hot')), sub(i('S'), t('cold')))), n('1/8')), 'orbit'))}</Eq>
           <p>A ratio above 1 means that the cold side loses more of its small planets, and ΔR decreases. Below 1 the hot side loses more, and ΔR increases. The orbit factor is always above 1 because <M>{row(sub(i('S'), t('hot')), o('>'), sub(i('S'), t('cold')))}</M>. The host factor falls below 1 when the cold planets orbit smaller stars. For the depth cut, (6) leaves only the stellar radii:</p>
-          <Eq num={14}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), i('δ')), subsup(i('R'), row(t('min'), o(','), t('hot')), i('δ'))), o('='), frac(sub(i('R'), row(o('★'), o(','), t('cold'))), sub(i('R'), row(o('★'), o(','), t('hot')))))}</Eq>
+          <Eq num={18}>{row(frac(subsup(i('R'), row(t('min'), o(','), t('cold')), i('δ')), subsup(i('R'), row(t('min'), o(','), t('hot')), i('δ'))), o('='), frac(sub(i('R'), row(o('★'), o(','), t('cold'))), sub(i('R'), row(o('★'), o(','), t('hot')))))}</Eq>
         </div>
         <div className="table-scroll">
           <table className="prov bias-table bias-ratio">
-            <caption>Cold-to-hot ratio of the radius limits for planets with at least three transits between 10 and 2000 W m⁻². Geometric means over {pop.meta.realisations} realisations. The product follows (13), the next column uses the full limit (7).</caption>
-            <thead><tr><th>Sample</th><th>Time</th><th>Host factor</th><th>Orbit factor</th><th>Product</th><th>S/N limit (7)</th><th>Depth limit (14)</th></tr></thead>
+            <caption>Cold-to-hot ratio of the radius limits for planets with at least three transits between 10 and 2000 W m⁻². Geometric means over {pop.meta.realisations} realisations. The product follows (17), the next column uses the full limit (7).</caption>
+            <thead><tr><th>Sample</th><th>Time</th><th>Host factor</th><th>Orbit factor</th><th>Product</th><th>S/N limit (7)</th><th>Depth limit (18)</th></tr></thead>
             <tbody>
               {ratios.map(({ s, y, r }) => (
                 <tr key={s + y} className={y === 4 ? 'first' : ''}><td><b>{y === 4 ? s : ''}</b></td><td>{y} yr</td><td>{fmt(r.host)}</td><td>{fmt(r.orbit)}</td><td>{fmt(r.host * r.orbit)}</td><td>{fmt(r.limit)}</td><td>{fmt(r.depth)}</td></tr>
@@ -291,5 +309,11 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
 }
 
 
+const fR = row(i('f'), o('('), i('R'), o(')'));
+const CR = row(i('C'), o('('), i('R'), o(')'));
+const dR = row('<mspace width="0.15em"/>', t('d'), i('R'));
+const Rm = sub(i('R'), t('min'));
+const avg = (s: string) => sub(row(o('⟨'), i('R'), o('⟩')), t(s));
+const cov = (s: string) => row(t('Cov'), o('('), i('R'), o(','), sub(i('C'), t(s)), o(')'));
 const under = (body: string, label: string) => `<munder><munder accentunder="true">${row(body)}<mo stretchy="true">⏟</mo></munder><mtext>${label}</mtext></munder>`;
 const Q12 = `<msubsup>${row(o('('), SN, o(')'))}${t('min')}${n('1/2')}</msubsup>`;
