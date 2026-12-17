@@ -3,7 +3,7 @@
 
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
-  BIAS_SAMPLES, HOSTS, evaluate, fetchPooled, fetchPopulation, limitRatio, limitsAt, expectedDelta, summarise, withWindow,
+  BIAS_SAMPLES, HOSTS, evaluate, fetchPooled, fetchPopulation, fluxTrend, limitRatio, limitsAt, expectedDelta, summarise, withWindow,
   type BiasSample, type Cuts, type Filters, type PooledMeta, type Population, type SelectionMeta, type SideSummary,
 } from '../../model/selection';
 import { fmt, fmtSigma, signed } from '../format';
@@ -28,6 +28,7 @@ const FLUX_PRESETS: [string, [number, number]][] = [['10 to 2000 (test)', TEST_W
 /** Two significant digits, so that the logarithmic sliders give round limits. */
 const round2 = (x: number) => Number(x.toPrecision(2));
 const fmtS = (x: number) => (x >= 1e6 ? `${x / 1e6}M` : x >= 1e4 ? `${x / 1e3}k` : String(x));
+const TREND_EDGES = [1e6, 1e5, 1e4, 2000, 280, 100, 10];
 const START: Cuts = { useSnr: true, snr: 7.1, useDepth: false, ppm: 50, years: 4, nMin: 3 };
 const int = (x: number) => x.toLocaleString('en-US');
 const sgn = (x: number, d = 2) => (Number.isFinite(x) ? signed(x, d) : '–');
@@ -108,12 +109,13 @@ export default function BiasPage() {
                   <button aria-pressed={binned} onClick={() => { setBinned(true); setFilters((f) => ({ ...f, flux: true })); }}>30 bins in S</button>
                 </div>
                 </div>
-                <BiasPlot pop={src} planets={planets} summary={sum} cuts={later} stage={stage} windowOnly={shown.flux} rockyOnly={shown.mass} binned={binned} />
+                <BiasPlot pop={src} planets={planets} summary={sum} cuts={later} stage={stage} windowOnly={shown.flux} rockyOnly={shown.mass} binned={binned} tracers={pop} samples={samples} />
                 <figcaption>
                   <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
                   {stage === 'both' && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
                   {stage !== 'after' && <span><i className="lg-dash" style={{ borderColor: 'var(--hot-soft)' }} /><i className="lg-dash" style={{ borderColor: 'var(--cold-soft)' }} /> mean of the population, hot and cold</span>}
                   {stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean of the detected planets, hot and cold</span>}
+                  {binned && shown.mass && stage !== 'before' && <span><i className="lg-line" style={{ borderColor: 'var(--warm-white)' }} /> calculated from (20)</span>}
                   <span>{binned ? '30 logarithmic flux bins, bars: standard error' : 'bands: standard error'}</span>
                   <span className="bias-hint">Drag to zoom, double-click to reset</span>
                 </figcaption>
@@ -212,6 +214,8 @@ const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisatio
       })),
     }));
   }, [pop]);
+  const trend = useMemo(() => fluxTrend(pop, { P1: true, P4: true, P5: true }, cuts, TREND_EDGES), [pop, cuts]);
+  const cutsText = [`${cuts.years} yr`, `at least ${cuts.nMin} transit${cuts.nMin !== 1 ? 's' : ''}`, cuts.useSnr && `S/N ≥ ${cuts.snr}`, cuts.useDepth && `δ ≥ ${cuts.ppm} ppm`].filter(Boolean).join(', ');
   const ratios = useMemo(() => (['P4', 'P5'] as const).flatMap((s) => [4, 16.5].map((y) => ({ s, y, r: limitRatio(pop, s, y, 3) }))), [pop]);
   const rows: [string, (s: SideSummary) => string][] = [
     ['Transiting planets', (s) => String(s.transiting)],
@@ -365,6 +369,32 @@ const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisatio
           </div>
         </div>
         <div className="prose">
+          <h3>Mean radius at each flux</h3>
+          <p>The two means above average over a wide range of fluxes. The same equations also give the mean at a single flux (button "30 bins in S" in the plot at the top). Consider all stars and orbits <M>{i('j')}</M> near the flux <M>{i('S')}</M> that show enough transits. Each has a radius limit from (6) or (7), and only radii between <M>{Ra}</M> and <M>{Rb}</M> occur:</p>
+          <Eq num={20}>{row(sub(row(o('⟨'), i('R'), o('⟩')), t('det')), atS, o('='), frac(row(sub(o('∑'), i('j')), o('('), Rb, o('−'), xj, o(')')), row(sub(o('∑'), i('j')), t('ln'), o('&#8289;'), o('('), Rb, o('/'), xj, o(')'))), gap, xj, o('='), t('min'), o('&#8289;'), o('('), t('max'), o('&#8289;'), o('('), sub(i('R'), row(t('min'), o(','), i('j'))), o(','), Ra, o(')'), o(','), Rb, o(')'))}</Eq>
+          <p>This is (14) with the distribution (12) inserted. A star and orbit with a low limit, <M>{row(xj, o('='), Ra)}</M>, contributes all its planets and leaves the mean at 1.22 R⊕. With a limit between <M>{Ra}</M> and <M>{Rb}</M> its small planets are missing and the mean rises. With <M>{row(xj, o('='), Rb)}</M> it contributes nothing. No term can lower the mean, so the detected planets lie above the population at every flux.</p>
+          <p>How the limit changes with flux follows from (10). With the host term <M>{row(i('H'), o('='), sup(Rst, n('3/4')), sup(Lst, n('1/8')), sup(NSR, n('1/2')))}</M>,</p>
+          <Eq num={21}>{row(frac(row(dln, Rsn), row(dln, i('S'))), o('='), under(row(o('−'), frac(n(1), n(8))), 'orbit'), o('+'), under(frac(row(dln, i('H')), row(dln, i('S'))), 'host star'), gap, frac(row(dln, Rdepth), row(dln, i('S'))), o('='), under(frac(row(dln, Rst), row(dln, i('S'))), 'host star'))}</Eq>
+          <p>Around one star the S/N limit rises by 33 % when the flux drops by a factor of ten. The stars change with flux as well, and this works in the opposite direction: the highest fluxes are reached mainly around large, luminous stars, so <M>{i('H')}</M> grows with <M>{i('S')}</M>.</p>
+          <p>For S/N ≥ 7.1 and four years, the orbit wins down to about 1000 W m⁻². The typical limit rises and the mean increases slowly from 1.28 to 1.29 R⊕. Below that, the transit requirement (11) removes the large stars, <M>{i('H')}</M> falls faster and compensates the orbit. The mean stays near 1.29 to 1.30 R⊕ on both sides of 280 W m⁻², without a step.</p>
+          <p>For the depth cut only the stellar radius counts. Its median falls from 1.7 R☉ above 100k W m⁻² to 0.5 R☉ below 100 W m⁻², and the mean radius follows from 1.35 R⊕ down to the population value of 1.22 R⊕. Most of the last decrease comes from the transit requirement, which removes the large stars within a narrow flux range. After four years this range is about 200 to 800 W m⁻² and includes the threshold, so the curve drops from 1.28 to 1.22 R⊕ there and resembles the step expected from steam atmospheres.</p>
+          <p>The two can be told apart by the observing time. According to (11) the flux of the drop scales as <M>{sup(i('T'), row(o('−'), n('4/3')))}</M>. It lies near 1000 W m⁻² after two years, near 400 W m⁻² after four and near 130 W m⁻² after 8.5 years. The runaway greenhouse threshold does not move.</p>
+          <p>The selection bias is therefore a trend with flux that is not tied to the threshold. The radius test turns it into a difference, because it compares the averages of this curve over the two sides:</p>
+          <Eq num={22}>{row(t('Δ'), i('R'), o('='), frac(row(sub(o('∫'), t('hot')), sub(row(o('⟨'), i('R'), o('⟩')), t('det')), atS, sub(i('n'), t('det')), atS, t('d'), i('S')), row(sub(o('∫'), t('hot')), sub(i('n'), t('det')), atS, t('d'), i('S'))), o('−'), frac(row(sub(o('∫'), t('cold')), sub(row(o('⟨'), i('R'), o('⟩')), t('det')), atS, sub(i('n'), t('det')), atS, t('d'), i('S')), row(sub(o('∫'), t('cold')), sub(i('n'), t('det')), atS, t('d'), i('S'))))}</Eq>
+          <p>Here <M>{row(sub(i('n'), t('det')), atS)}</M> is the number of detected planets per unit flux. ΔR depends on the chosen flux limits for this reason. With 0 to 1M W m⁻² the hot side includes many very hot planets with low limits, its mean falls, and ΔR changes from −0.005 to −0.017 R⊕ for the S/N cut. Steam atmospheres would instead raise the radii only above the threshold.</p>
+        </div>
+        <div className="table-scroll">
+          <table className="prov bias-table bias-ratio">
+            <caption>Radius limit and calculated mean radius for P1 + P4 + P5 with the settings chosen above ({cutsText}). Host factor <i>H</i> and orbit factor <i>S</i><sup>−1/8</sup> are relative to the first row and refer to the S/N cut.</caption>
+            <thead><tr><th>S<sub>abs</sub> [W m⁻²]</th><th>Enough transits</th><th>Median R★</th><th>Host factor</th><th>Orbit factor</th><th>Median limit</th><th>⟨R⟩ detected</th></tr></thead>
+            <tbody>
+              {trend.map((b) => (
+                <tr key={b.hi}><td>{fmtS(b.hi)} to {fmtS(b.lo)}</td><td>{share(b.share, 1)}</td><td>{fmt(b.rStar)} R☉</td><td>{fmt(b.host / trend[0].host)}</td><td>{fmt(b.orbit / trend[0].orbit)}</td><td>{Number.isFinite(b.limit) ? `${fmt(b.limit)} R⊕` : 'none'}</td><td>{fmt(b.mean, 3)} R⊕</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="prose bias-after">
           <h3>Planets above 5 M⊕</h3>
           <p>The plot at the top can also show the planets above the radius valley, up to 3.5 R⊕. Their share depends on the period and the stellar mass, so with them the radii already differ before the survey: 2.03 ± 0.01 R⊕ on the hot side and 2.10 ± 0.02 R⊕ on the cold side. A ΔR measured without the mass filter contains this difference in addition to the selection bias.</p>
           <h3>Simplifications</h3>
@@ -376,6 +406,9 @@ const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisatio
 });
 
 
+const atS = `<mo stretchy="false">(</mo>${i('S')}<mo stretchy="false">)</mo>`;
+const dln = `${t('d')}<mspace width="0.12em"/>${t('ln')}<mspace width="0.12em"/>`;
+const xj = sub(i('x'), i('j'));
 const Ra = sub(i('R'), i('a'));
 const Rb = sub(i('R'), i('b'));
 const fR = row(i('f'), o('('), i('R'), o(')'));

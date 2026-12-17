@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { scaleLinear, scaleLog } from 'd3-scale';
-import { fluxBins, type Cuts, type Planet, type Population, type Summary } from '../../model/selection';
+import { fluxBins, fluxTrend, type BiasSample, type Cuts, type Planet, type Population, type Summary } from '../../model/selection';
 
 const C = {
   hot: '#E86A30', cold: '#2F9AD0', hotRGB: '232,106,48', coldRGB: '47,154,208',
@@ -15,11 +15,14 @@ const MONO = '"JetBrains Mono", ui-monospace, monospace';
 interface View { x: [number, number]; y: [number, number] }
 /** Planets and means shown: all transiting planets, the detected ones, or both. */
 export type Stage = 'before' | 'after' | 'both';
-interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; stage: Stage; windowOnly: boolean; rockyOnly: boolean; binned: boolean }
+interface Props { pop: Population; planets: Planet[]; summary: Summary; cuts: Cuts; stage: Stage; windowOnly: boolean; rockyOnly: boolean; binned: boolean;
+  /** Stars and orbits for the calculated curve. */
+  tracers: Population; samples: Record<BiasSample, boolean> }
 
 export function BiasPlot(props: Props) {
-  const { pop, planets, summary, cuts, stage, windowOnly, rockyOnly, binned } = props;
+  const { pop, planets, summary, cuts, stage, windowOnly, rockyOnly, binned, tracers, samples } = props;
   const bins = useMemo(() => (binned ? fluxBins(pop, planets) : []), [pop, planets, binned]);
+  const trend = useMemo(() => (bins.length && rockyOnly ? fluxTrend(tracers, samples, cuts, [...bins.map((b) => b.hi), bins[bins.length - 1].lo * (1 - 1e-9)]) : []), [bins, rockyOnly, tracers, samples, cuts]);
   const showLost = stage !== 'after', overlay = stage === 'both';
   const ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -136,6 +139,21 @@ export function BiasPlot(props: Props) {
       };
       if (showLost) mark(b.population, hot ? '#FFA06A' : '#79C8F2', true, overlay ? -1 : 0);
       if (stage !== 'before') mark(b.detected, hot ? C.hot : C.cold, false, overlay ? 1 : 0);
+    }
+    if (stage !== 'before' && trend.length) {
+      const path = () => {
+        g.beginPath();
+        let open = false;
+        for (const b of trend) {
+          if (b.n < 5 || !Number.isFinite(b.mean)) { open = false; continue; }
+          const X = x(Math.sqrt(b.hi * b.lo)), Y = y(b.mean);
+          if (open) g.lineTo(X, Y); else g.moveTo(X, Y);
+          open = true;
+        }
+        g.stroke();
+      };
+      g.strokeStyle = 'rgba(5,7,11,0.8)'; g.lineWidth = 4; path();
+      g.strokeStyle = '#F6ECDE'; g.lineWidth = 1.8; path(); g.lineWidth = 1;
     }
     if (!binned) for (const [o, a, b, col, rgb, hot] of [[summary.hot, s1, st, C.hot, C.hotRGB, true], [summary.cold, st, s0, C.cold, C.coldRGB, false]] as const) {
       if (showLost && Number.isFinite(o.before.se)) {

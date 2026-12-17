@@ -263,6 +263,45 @@ export function withWindow(p: Population, lo: number, hi: number): Population {
   return { ...p, meta: { ...p.meta, window: [lo > 0 ? lo : min, hi] } };
 }
 
+export interface FluxTrend {
+  hi: number; lo: number;
+  /** Stars and orbits with enough transits, and their share of all transiting ones. */
+  n: number; share: number;
+  /** Median stellar radius and radius limit; geometric means of the host and orbit factor of the scaling relation. */
+  rStar: number; limit: number; host: number; orbit: number;
+  /** Mean radius of the detected planets for f(R) ∝ 1/R. */
+  mean: number;
+}
+/**
+ * Mean detected radius per flux range from the radius limits alone.  A star and orbit
+ * with limit x (clipped to Ra…Rb) contributes ∫ₓ R f dR ∝ Rb − x to the numerator and
+ * ∫ₓ f dR ∝ ln(Rb/x) to the denominator.  Ranges without planets or detections give NaN.
+ */
+export function fluxTrend(p: Population, samples: Record<BiasSample, boolean>, c: Cuts, edges: number[]): FluxTrend[] {
+  const rsun = p.meta.rsun_in_rearth, [Ra, Rb] = R_ROCKY;
+  const acc = edges.slice(1).map(() => ({ all: 0, num: 0, den: 0, lnH: 0, lnO: 0, rs: [] as number[], lim: [] as number[] }));
+  for (const b of p.meta.blocks) {
+    if (!samples[b.sample]) continue;
+    for (let i = b.start; i < b.start + b.n; i++) {
+      const S = p.S[i];
+      if (S > edges[0] || S <= edges[edges.length - 1]) continue;
+      const a = acc[edges.findIndex((e, k) => k > 0 && S > e) - 1], n = nTransits(c.years, p.P[i]);
+      a.all++;
+      if (n < c.nMin) continue;
+      const lim = Math.max(c.useSnr ? rMinSnr(p.Rs[i], p.nsr[i], n, p.T[i], c.snr, rsun) : 0, c.useDepth ? rMinDepth(p.Rs[i], c.ppm, rsun) : 0);
+      const x = Math.min(Math.max(lim, Ra), Rb);
+      a.num += Rb - x; a.den += Math.log(Rb / x);
+      a.lnH += 0.75 * Math.log(p.Rs[i]) + 0.125 * Math.log(p.L[i]) + 0.5 * Math.log(p.nsr[i]);
+      a.lnO -= 0.125 * Math.log(S);
+      a.rs.push(p.Rs[i]); a.lim.push(lim);
+    }
+  }
+  return acc.map((a, k) => {
+    const n = a.rs.length;
+    return { hi: edges[k], lo: edges[k + 1], n, share: n / a.all, rStar: median(a.rs), limit: median(a.lim), host: Math.exp(a.lnH / n), orbit: Math.exp(a.lnO / n), mean: a.den > 0 ? a.num / a.den : NaN };
+  });
+}
+
 export interface FluxBin { hi: number; lo: number; population: MeanSe; detected: MeanSe }
 /**
  * Mean radii in 30 flux bins over the flux window, logarithmic, from hot to cold.

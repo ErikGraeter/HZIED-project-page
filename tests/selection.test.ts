@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, fluxTrend, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -106,6 +106,22 @@ describe('selection bias', () => {
     expect(bins).toHaveLength(30);
     expect(bins.reduce((a, b) => a + b.population.n, 0)).toBe(q.length);
     expect(bins.some((b) => Math.abs(b.lo - 280) < 1e-9)).toBe(true);
+  });
+  it('predicts the detected mean radius in every flux range', () => {
+    const pm = pooledJson as unknown as PooledMeta;
+    const z = gunzipSync(readFileSync(new URL('../src/data/selection_bias_pooled.bin.gz', import.meta.url)));
+    const big = decodePooled(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer, pm, meta);
+    const edges = [1e6, 3e5, 1e5, 3e4, 1e4, 3000, 1000, 500, 280, 140, 70, 30, 10];
+    for (const c of [cuts(4, { useSnr: true }), cuts(4, { useDepth: true }), cuts(16.5, { useSnr: true })]) {
+      const t = fluxTrend(pop, ALL, c, edges), q = evaluate(big, ALL, 0, c, { mass: true, flux: false }).filter((x) => x.detected);
+      t.forEach((b) => {
+        const m = meanSe(q.filter((x) => big.S[x.i] <= b.hi && big.S[x.i] > b.lo).map((x) => big.R[x.i]));
+        expect(Math.abs(m.mean - b.mean)).toBeLessThan(3 * m.se + 0.012);
+      });
+      // the same formula over one side gives the mean of that side
+      const side = fluxTrend(pop, ALL, c, [2000, 280, 10 - 1e-9]);
+      expect(side[0].mean - side[1].mean).toBeCloseTo(expectedDelta(pop, ALL, c), 3);
+    }
   });
   it('turns identical radii into different means', () => {
     const s = { useSnr: true }, d = { useDepth: true };
