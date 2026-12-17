@@ -155,8 +155,8 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
   const rows: [string, (s: SideSummary) => string][] = [
     ['Transiting planets', (s) => String(s.transiting)],
     [`At least ${cuts.nMin} transit${cuts.nMin > 1 ? 's' : ''}`, (s) => `${s.enough} (${share(s.enough, s.transiting)})`],
-    [`of these, S/N ≥ ${cuts.snr}${cuts.useSnr ? '' : ' (not applied)'}`, (s) => `${s.passSnr} (${share(s.passSnr, s.enough)})`],
-    [`of these, δ ≥ ${cuts.ppm} ppm${cuts.useDepth ? '' : ' (not applied)'}`, (s) => `${s.passDepth} (${share(s.passDepth, s.enough)})`],
+    [`With enough transits, S/N ≥ ${cuts.snr}${cuts.useSnr ? '' : ' (not applied)'}`, (s) => `${s.passSnr} (${share(s.passSnr, s.enough)})`],
+    [`With enough transits, δ ≥ ${cuts.ppm} ppm${cuts.useDepth ? '' : ' (not applied)'}`, (s) => `${s.passDepth} (${share(s.passDepth, s.enough)})`],
     ['Median host radius', (s) => `${fmt(s.rStar)} R☉`],
     ['Median radius limit, S/N', (s) => `${fmt(s.rMinSnr)} R⊕`],
     ['Median radius limit, depth', (s) => `${fmt(s.rMinDepth)} R⊕`],
@@ -184,7 +184,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
           <h3>Signal-to-noise ratio</h3>
           <p>The PLATO Input Catalogue lists a noise-to-signal ratio NSR for every star, the photometric noise in ppm after one hour of observation. White noise averages down with the square root of the time spent in transit, which adds up to <M>{row(Ntr, T14)}</M> over all transits:</p>
           <Eq num={4}>{row(SN, o('='), frac(i('δ'), NSR), sqrt(Ntr, frac(T14, row(n(1), unit('h')))), o('≥'), qmin)}</Eq>
-          <p>The default threshold is 7.1. The depth cut skips the noise and the number of transits and asks only for</p>
+          <p>The default threshold is 7.1. The depth cut ignores the noise. Besides the transit requirement (2), it asks only for</p>
           <Eq num={5}>{row(i('δ'), o('≥'), dmin)}</Eq>
         </div>
       </section>
@@ -195,7 +195,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
           <p>Both cuts can be solved for the planet radius. Every star and orbit then has a radius limit, and planets below it drop out of the plot.</p>
           <h3>Depth cut</h3>
           <Eq num={6}>{row(Rdepth, o('='), Rst, sqrt(dmin), o('='), n(0.77), sub(i('R'), o('⊕')), frac(Rst, sub(i('R'), o('☉'))), sqrt(frac(dmin, row(n(50), unit('ppm')))))}</Eq>
-          <p>The limit contains the stellar radius and nothing else. Orbit, observing time and brightness do not enter, so a longer survey does not recover a planet that fails this cut.</p>
+          <p>The limit contains the stellar radius and nothing else. Orbit, observing time and brightness enter only through the transit requirement (2), so a longer survey does not recover a planet that is too shallow.</p>
           <h3>S/N cut</h3>
           <Eq num={7}>{row(Rsn, o('='), Rst, sup(paren(qmin, NSR), n('1/2')), sup(paren(Ntr, frac(T14, row(n(1), unit('h')))), row(o('−'), n('1/4'))))}</Eq>
           <p>To see how this depends on the flux, take many transits, <M>{row(Ntr, o('≈'), i('T'), o('/'), i('P'))}</M>, and a circular orbit. The total time in transit is then the observing time multiplied by the fraction of the orbit spent in front of the star,</p>
@@ -265,7 +265,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
         <div className="prose">
           <p>The rows with three transits only are not zero. The simulated radius distribution itself depends on the period and the stellar mass (Bergsten et al. 2022), and the samples contribute differently to the two sides. The effect of a cut is the change relative to this row.</p>
           <h3>Simplifications</h3>
-          <p>The population contains the transiting planets that Bioverse places around the P1, P4 and P5 stars in LOPS2, with periods from 2 to 2500 days; beyond 500 days the occurrence rates are extrapolated. The noise is the random noise at the beginning of the mission. Stellar variability, systematic noise, gaps in the data and radius measurement errors are not included, and (2) assumes that the first transit falls at the start of the first period. The text and the last table refer to all simulated masses, without the 0.5 to 5 M⊕ filter. With five realisations, ΔR still scatters by several hundredths of an Earth radius, so the size of the bias is approximate.</p>
+          <p>The population contains the transiting planets that Bioverse places around the P1, P4 and P5 stars in LOPS2, with periods from 2 to 2500 days; beyond 500 days the occurrence rates are extrapolated. The noise is the random noise at the beginning of the mission. Stellar variability, systematic noise and radius measurement errors are not included. Equation (4) uses all data taken in transit, without a duty cycle for gaps. Equation (2) counts complete periods only, the least favourable timing; depending on when the first transit occurs, a planet can show one transit more. The text and the last table refer to all simulated masses, without the 0.5 to 5 M⊕ filter. With five realisations, ΔR still scatters by several hundredths of an Earth radius, so the size of the bias is approximate.</p>
         </div>
       </section>
     </>
