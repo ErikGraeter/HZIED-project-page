@@ -17,35 +17,41 @@ export interface SelectionMeta {
   rsun_in_rearth: number;
   /** Absorbed flux of the Earth, W m⁻². */
   s_earth_abs: number;
+  /** Usable fraction of the in-transit time, linear limb-darkening coefficient. */
+  duty_cycle: number; ld_u: number;
   s_thresh: number;
   window: [number, number];
-  provenance: { source: string; generator: string; export_date: string; max_rel_depth_residual: number };
+  provenance: { source: string; generator: string; export_date: string; snr: string };
 }
 
 export interface Population {
   meta: SelectionMeta;
-  /** R [R⊕], S_abs [W m⁻²], P [d], T14 [h], NSR [ppm √h], M [M⊕], R★ [R☉], L★ [L☉], depth [ppm]. */
+  /**
+   * R [R⊕], S_abs [W m⁻²], P [d], T14 [h], NSR [ppm √h, random + systematic], M [M⊕], R★ [R☉], L★ [L☉],
+   * first transit t1 [P], limb-darkened over geometric depth LD, geometric depth k² [ppm].
+   */
   R: Float32Array; S: Float32Array; P: Float32Array; T: Float32Array;
-  nsr: Float32Array; M: Float32Array; Rs: Float32Array; L: Float32Array; ppm: Float32Array;
+  nsr: Float32Array; M: Float32Array; Rs: Float32Array; L: Float32Array;
+  t1: Float32Array; LD: Float32Array; ppm: Float32Array;
   /** Number of realisations pooled into one, if any. */
   pooled?: number;
 }
 
-export interface PooledMeta { n: number; columns: string[]; limits: Record<string, [number, number]>; blocks: SelectionMeta['blocks']; pooled: number }
+export interface PooledMeta { n: number; columns: string[]; scale: Record<string, { lo: number; hi: number; log: boolean }>; blocks: SelectionMeta['blocks']; pooled: number }
 
-/** Planets of 0.5 to 5 M⊕ of many realisations (uint16 columns, logarithmic), as one realisation. */
+/** Planets of 0.5 to 5 M⊕ of many realisations (uint16 columns), as one realisation. */
 export function decodePooled(buf: ArrayBuffer, pm: PooledMeta, base: SelectionMeta): Population {
   const n = pm.n;
   if (buf.byteLength !== 2 * n * pm.columns.length) throw new Error('pooled population: unexpected size');
   const col = (name: string) => {
-    const [lo, hi] = pm.limits[name], f = Math.log(hi / lo) / 65535;
-    return Float32Array.from(new Uint16Array(buf, 2 * n * pm.columns.indexOf(name), n), (v) => lo * Math.exp(v * f));
+    const { lo, hi, log } = pm.scale[name], f = (log ? Math.log(hi / lo) : hi - lo) / 65535;
+    return Float32Array.from(new Uint16Array(buf, 2 * n * pm.columns.indexOf(name), n), (v) => (log ? lo * Math.exp(v * f) : lo + v * f));
   };
   const R = col('R'), Rs = col('Rs');
   return {
     meta: { ...base, n, blocks: pm.blocks, realisations: 1 }, pooled: pm.pooled,
-    R, Rs, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'),
-    M: new Float32Array(n).fill(1), L: new Float32Array(n).fill(NaN),   // all inside the mass range; L is not exported
+    R, Rs, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'), t1: col('t1'), LD: col('LD'),
+    L: col('L'), M: new Float32Array(n).fill(1),   // all inside the mass range
     ppm: R.map((r, i) => depthPpm(r, Rs[i], base.rsun_in_rearth)),
   };
 }
@@ -57,17 +63,21 @@ export function decodePopulation(buf: ArrayBuffer, meta: SelectionMeta): Populat
   const R = col('R'), Rs = col('Rs');
   const ppm = new Float32Array(n);
   for (let i = 0; i < n; i++) ppm[i] = depthPpm(R[i], Rs[i], meta.rsun_in_rearth);
-  return { meta, R, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'), M: col('M'), Rs, L: col('L'), ppm };
+  return { meta, R, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'), M: col('M'), Rs, L: col('L'), t1: col('t1'), LD: col('LD'), ppm };
 }
 
 // ── Equations of the page ───────────────────────────────────────────────────
 export const YEAR_D = 365.25;
 export const depthPpm = (R: number, Rs: number, rsun: number) => 1e6 * (R / (Rs * rsun)) ** 2;
-export const nTransits = (years: number, P: number) => Math.floor((years * YEAR_D) / P);
-export const snr = (ppm: number, nsr: number, n: number, T14: number) => (ppm / nsr) * Math.sqrt(n * T14);
+/** Transits in the observing time for a first transit after t1 periods (0 ≤ t1 < 1). */
+export const nTransits = (years: number, P: number, t1: number) => Math.max(0, Math.floor((years * YEAR_D) / P - t1) + 1);
+/** P ≤ T / nMin: at least nMin transits whatever the time of the first one. */
+export const longEnough = (years: number, P: number, nMin: number) => nMin * P <= years * YEAR_D;
+/** Detection S/N of the pipeline (measurement_uncertainties.detection_snr): limb-darkened depth, duty cycle eta. */
+export const snr = (ppm: number, LD: number, nsr: number, n: number, T14: number, eta: number) => ((ppm * LD) / nsr) * Math.sqrt(eta * n * T14);
 /** Smallest radius [R⊕] that passes the S/N cut: 0 without a threshold, infinite without any transit. */
-export const rMinSnr = (Rs: number, nsr: number, n: number, T14: number, q: number, rsun: number) =>
-  (q <= 0 ? 0 : Rs * rsun * Math.sqrt((1e-6 * q * nsr) / Math.sqrt(n * T14)));
+export const rMinSnr = (Rs: number, LD: number, nsr: number, n: number, T14: number, q: number, m: Pick<SelectionMeta, 'rsun_in_rearth' | 'duty_cycle'>) =>
+  (q <= 0 ? 0 : Rs * m.rsun_in_rearth * Math.sqrt((1e-6 * q * nsr) / (LD * Math.sqrt(m.duty_cycle * n * T14))));
 /** Smallest radius [R⊕] that passes the depth cut. */
 export const rMinDepth = (Rs: number, ppmMin: number, rsun: number) => Rs * rsun * Math.sqrt(1e-6 * ppmMin);
 
@@ -78,7 +88,8 @@ export interface Cuts {
 }
 export interface Filters { mass: boolean; flux: boolean }
 
-export interface Planet { i: number; n: number; snr: number; detected: boolean }
+/** n: transits observed; enough: period short enough for the required number. */
+export interface Planet { i: number; n: number; enough: boolean; snr: number; detected: boolean }
 
 /** All planets of one realisation that pass the planet filters, with their detection status. */
 export function evaluate(p: Population, samples: Record<BiasSample, boolean>, real: number, c: Cuts, f: Filters): Planet[] {
@@ -89,10 +100,10 @@ export function evaluate(p: Population, samples: Record<BiasSample, boolean>, re
     for (let i = b.start; i < b.start + b.n; i++) {
       if (f.mass && (p.M[i] < 0.5 || p.M[i] > 5)) continue;
       if (f.flux && (p.S[i] < s0 || p.S[i] > s1)) continue;
-      const n = nTransits(c.years, p.P[i]);
-      const x = snr(p.ppm[i], p.nsr[i], n, p.T[i]);
-      const detected = n >= c.nMin && (!c.useSnr || x >= c.snr) && (!c.useDepth || p.ppm[i] >= c.ppm);
-      out.push({ i, n, snr: x, detected });
+      const n = nTransits(c.years, p.P[i], p.t1[i]), enough = longEnough(c.years, p.P[i], c.nMin);
+      const x = snr(p.ppm[i], p.LD[i], p.nsr[i], n, p.T[i], p.meta.duty_cycle);
+      const detected = enough && (!c.useSnr || x >= c.snr) && (!c.useDepth || p.ppm[i] >= c.ppm);
+      out.push({ i, n, enough, snr: x, detected });
     }
   }
   return out;
@@ -122,7 +133,7 @@ export function summarise(p: Population, planets: Planet[], c: Cuts): Summary {
   const { s_thresh, window: [s0, s1], rsun_in_rearth: rsun } = p.meta;
   const side = (hot: boolean): SideSummary => {
     const all = planets.filter(({ i }) => (hot ? p.S[i] > s_thresh && p.S[i] <= s1 : p.S[i] >= s0 && p.S[i] <= s_thresh));
-    const ok = all.filter((q) => q.n >= c.nMin);
+    const ok = all.filter((q) => q.enough);
     const det = all.filter((q) => q.detected).map((q) => p.R[q.i]);
     const m = mean(det);
     return {
@@ -131,7 +142,7 @@ export function summarise(p: Population, planets: Planet[], c: Cuts): Summary {
       passDepth: ok.filter((q) => p.ppm[q.i] >= c.ppm).length,
       detected: det.length,
       rStar: median(ok.map((q) => p.Rs[q.i])),
-      rMinSnr: median(ok.map((q) => rMinSnr(p.Rs[q.i], p.nsr[q.i], q.n, p.T[q.i], c.snr, rsun))),
+      rMinSnr: median(ok.map((q) => rMinSnr(p.Rs[q.i], p.LD[q.i], p.nsr[q.i], q.n, p.T[q.i], c.snr, p.meta))),
       rMinDepth: median(ok.map((q) => rMinDepth(p.Rs[q.i], c.ppm, rsun))),
       meanAll: mean(ok.map((q) => p.R[q.i])), meanDet: m,
       before: meanSe(all.map((q) => p.R[q.i])),
@@ -155,12 +166,12 @@ export function limitRatio(p: Population, sample: BiasSample, years: number, nMi
   for (const b of p.meta.blocks) {
     if (b.sample !== sample) continue;
     for (let i = b.start; i < b.start + b.n; i++) {
-      const n = nTransits(years, p.P[i]), S = p.S[i];
-      if (n < nMin || S < s0 || S > s1) continue;
+      const n = nTransits(years, p.P[i], p.t1[i]), S = p.S[i];
+      if (n < 1 || !longEnough(years, p.P[i], nMin) || S < s0 || S > s1) continue;
       const a = S > s_thresh ? sum.hot : sum.cold, r = Math.log(p.Rs[i]), noise = 0.5 * Math.log(p.nsr[i]);
       a[0] += 0.75 * r + 0.125 * Math.log(p.L[i]) + noise;
       a[1] -= 0.125 * Math.log(S);
-      a[2] += r + noise - 0.25 * Math.log(n * p.T[i]);
+      a[2] += r + noise - 0.5 * Math.log(p.LD[i]) - 0.25 * Math.log(n * p.T[i]);
       a[3] += r;
       a[4]++;
     }
@@ -191,7 +202,7 @@ function countBelow(s: number[], x: number): number {
 
 /**
  * C(R) on R_GRID for both sides: fraction of the stars and orbits with enough
- * transits whose radius limit lies below R.  All simulated planets serve as
+ * transits whose radius limit lies below R.  The simulated planets serve as
  * tracers of stars and orbits, whatever their own radius.
  */
 export function completeness(p: Population, samples: Record<BiasSample, boolean>, c: Cuts): SideCurves {
@@ -200,10 +211,10 @@ export function completeness(p: Population, samples: Record<BiasSample, boolean>
   for (const b of p.meta.blocks) {
     if (!samples[b.sample]) continue;
     for (let i = b.start; i < b.start + b.n; i++) {
-      const n = nTransits(c.years, p.P[i]), S = p.S[i];
-      if (n < c.nMin || S < s0 || S > s1) continue;
+      const n = nTransits(c.years, p.P[i], p.t1[i]), S = p.S[i];
+      if (!longEnough(c.years, p.P[i], c.nMin) || S < s0 || S > s1) continue;
       (S > s_thresh ? hot : cold).push(Math.max(
-        c.useSnr ? rMinSnr(p.Rs[i], p.nsr[i], n, p.T[i], c.snr, rsun) : 0,
+        c.useSnr ? rMinSnr(p.Rs[i], p.LD[i], p.nsr[i], n, p.T[i], c.snr, p.meta) : 0,
         c.useDepth ? rMinDepth(p.Rs[i], c.ppm, rsun) : 0));
     }
   }
@@ -285,10 +296,10 @@ export function fluxTrend(p: Population, samples: Record<BiasSample, boolean>, c
     for (let i = b.start; i < b.start + b.n; i++) {
       const S = p.S[i];
       if (S > edges[0] || S <= edges[edges.length - 1]) continue;
-      const a = acc[edges.findIndex((e, k) => k > 0 && S > e) - 1], n = nTransits(c.years, p.P[i]);
+      const a = acc[edges.findIndex((e, k) => k > 0 && S > e) - 1], n = nTransits(c.years, p.P[i], p.t1[i]);
       a.all++;
-      if (n < c.nMin) continue;
-      const lim = Math.max(c.useSnr ? rMinSnr(p.Rs[i], p.nsr[i], n, p.T[i], c.snr, rsun) : 0, c.useDepth ? rMinDepth(p.Rs[i], c.ppm, rsun) : 0);
+      if (!longEnough(c.years, p.P[i], c.nMin)) continue;
+      const lim = Math.max(c.useSnr ? rMinSnr(p.Rs[i], p.LD[i], p.nsr[i], n, p.T[i], c.snr, p.meta) : 0, c.useDepth ? rMinDepth(p.Rs[i], c.ppm, rsun) : 0);
       const x = Math.min(Math.max(lim, Ra), Rb);
       a.num += Rb - x; a.den += Math.log(Rb / x);
       a.lnH += 0.75 * Math.log(p.Rs[i]) + 0.125 * Math.log(p.L[i]) + 0.5 * Math.log(p.nsr[i]);
@@ -332,28 +343,31 @@ export function fluxBins(p: Population, planets: Planet[], total = 30): FluxBin[
 export interface Host { name: string; note: string; R: number; M: number; Teff: number; nsr: number }
 /** Round values close to the medians of the population's hosts. */
 export const HOSTS: readonly Host[] = [
-  { name: 'M dwarf', note: 'typical P4 host', R: 0.51, M: 0.54, Teff: 3650, nsr: 549 },
-  { name: 'Sun', note: 'with the median P5 noise', R: 1, M: 1, Teff: 5778, nsr: 127 },
-  { name: 'Large G star', note: 'typical P5 host', R: 1.46, M: 1.2, Teff: 5900, nsr: 127 },
+  { name: 'M dwarf', note: 'typical P4 host', R: 0.51, M: 0.54, Teff: 3650, nsr: 552 },
+  { name: 'Sun', note: 'with the median P5 noise', R: 1, M: 1, Teff: 5778, nsr: 129 },
+  { name: 'Large G star', note: 'typical P5 host', R: 1.46, M: 1.2, Teff: 5900, nsr: 129 },
 ];
 
-/** Period, transits, central-transit duration and both radius limits at flux S (circular orbit, b = 0, k ≪ 1). */
-export function limitsAt(h: Host, S: number, c: Cuts, meta: Pick<SelectionMeta, 's_earth_abs' | 'rsun_in_rearth'>) {
+/**
+ * Period, mean number of transits T/P, central-transit duration and both radius limits at flux S
+ * (circular orbit, b = 0, k ≪ 1).
+ */
+export function limitsAt(h: Host, S: number, c: Cuts, meta: Pick<SelectionMeta, 's_earth_abs' | 'rsun_in_rearth' | 'duty_cycle' | 'ld_u'>) {
   const L = h.R ** 2 * (h.Teff / 5778) ** 4;
   const a = Math.sqrt((L * meta.s_earth_abs) / S);                // au
   const P = YEAR_D * Math.sqrt(a ** 3 / h.M);
-  const n = nTransits(c.years, P);
+  const n = (c.years * YEAR_D) / P;
   const T14 = (24 * P / Math.PI) * Math.asin(h.R / (a * 215.032));
-  return { P, n, T14, rSnr: n >= c.nMin ? rMinSnr(h.R, h.nsr, n, T14, c.snr, meta.rsun_in_rearth) : null, rDepth: rMinDepth(h.R, c.ppm, meta.rsun_in_rearth) };
+  return { P, n, T14, rSnr: n >= c.nMin ? rMinSnr(h.R, 1 / (1 - meta.ld_u / 3), h.nsr, n, T14, c.snr, meta) : null, rDepth: rMinDepth(h.R, c.ppm, meta.rsun_in_rearth) };
 }
 
 // ── The S/N limit written out with all parameters ───────────────────────────
-/** S/N limit [R⊕] and depth [ppm] for the Sun, 127 ppm √h, 280 W m⁻², 4 yr, S/N ≥ 7.1 and b = 0. */
-export const R_REF = 1.2, PPM_REF = 120;
+/** S/N limit [R⊕] for the Sun, 129 ppm √h, 280 W m⁻², 4 yr, S/N ≥ 7.1 and b = 0. */
+export const R_REF = 1.1;
 const teff = (R: number, L: number) => 5778 * (L / R ** 2) ** 0.25;
 /** Approximation for many transits, a circular orbit and k ≪ 1. */
 export const rMinApprox = (R: number, Teff: number, nsr: number, S: number, years: number, q: number) =>
-  R_REF * R * Math.sqrt(Teff / 5778) * Math.sqrt(nsr / 127) * (S / 280) ** -0.125 * (years / 4) ** -0.25 * Math.sqrt(q / 7.1);
+  R_REF * R * Math.sqrt(Teff / 5778) * Math.sqrt(nsr / 129) * (S / 280) ** -0.125 * (years / 4) ** -0.25 * Math.sqrt(q / 7.1);
 /** Lowest absorbed flux [W m⁻²] at which nMin transits fit into the observing time. */
 export const sMinTransits = (R: number, Teff: number, M: number, years: number, nMin: number) =>
   238 * R ** 2 * (Teff / 5778) ** 4 * M ** (-2 / 3) * (nMin / years) ** (4 / 3);
@@ -366,11 +380,11 @@ export function limitFactors(p: Population, samples: Record<BiasSample, boolean>
   for (const b of p.meta.blocks) {
     if (!samples[b.sample]) continue;
     for (let i = b.start; i < b.start + b.n; i++) {
-      const n = nTransits(years, p.P[i]), S = p.S[i];
-      if (n < Math.max(nMin, 1) || S < s0 || S > s1) continue;
+      const n = nTransits(years, p.P[i], p.t1[i]), S = p.S[i];
+      if (n < 1 || !longEnough(years, p.P[i], nMin) || S < s0 || S > s1) continue;
       const a = S > s_thresh ? hot : cold, r = Math.log(p.Rs[i]), ns = 0.5 * Math.log(p.nsr[i]);
       a[0] += r; a[1] += 0.5 * Math.log(teff(p.Rs[i], p.L[i])); a[2] += ns; a[3] -= 0.125 * Math.log(S);
-      a[4] += r + ns - 0.25 * Math.log(n * p.T[i]); a[5]++;
+      a[4] += r + ns - 0.5 * Math.log(p.LD[i]) - 0.25 * Math.log(n * p.T[i]); a[5]++;
     }
   }
   const f = [0, 1, 2, 3, 4].map((k) => Math.exp(cold[k] / cold[5] - hot[k] / hot[5]));

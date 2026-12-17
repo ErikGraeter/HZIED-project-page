@@ -1,5 +1,5 @@
 {
- "n": 37580,
+ "n": 37064,
  "columns": [
   "R",
   "S",
@@ -8,7 +8,9 @@
   "nsr",
   "M",
   "Rs",
-  "L"
+  "L",
+  "t1",
+  "LD"
  ],
  "samples": [
   "P1",
@@ -21,104 +23,107 @@
    "sample": "P1",
    "real": 0,
    "start": 0,
-   "n": 392
+   "n": 415
   },
   {
    "sample": "P1",
    "real": 1,
-   "start": 392,
-   "n": 421
+   "start": 415,
+   "n": 407
   },
   {
    "sample": "P1",
    "real": 2,
-   "start": 813,
-   "n": 412
+   "start": 822,
+   "n": 397
   },
   {
    "sample": "P1",
    "real": 3,
-   "start": 1225,
-   "n": 402
+   "start": 1219,
+   "n": 411
   },
   {
    "sample": "P1",
    "real": 4,
-   "start": 1627,
-   "n": 418
+   "start": 1630,
+   "n": 388
   },
   {
    "sample": "P4",
    "real": 0,
-   "start": 2045,
-   "n": 435
+   "start": 2018,
+   "n": 437
   },
   {
    "sample": "P4",
    "real": 1,
-   "start": 2480,
-   "n": 446
+   "start": 2455,
+   "n": 419
   },
   {
    "sample": "P4",
    "real": 2,
-   "start": 2926,
+   "start": 2874,
    "n": 432
   },
   {
    "sample": "P4",
    "real": 3,
-   "start": 3358,
-   "n": 446
+   "start": 3306,
+   "n": 399
   },
   {
    "sample": "P4",
    "real": 4,
-   "start": 3804,
-   "n": 416
+   "start": 3705,
+   "n": 420
   },
   {
    "sample": "P5",
    "real": 0,
-   "start": 4220,
-   "n": 6636
+   "start": 4125,
+   "n": 6586
   },
   {
    "sample": "P5",
    "real": 1,
-   "start": 10856,
-   "n": 6654
+   "start": 10711,
+   "n": 6584
   },
   {
    "sample": "P5",
    "real": 2,
-   "start": 17510,
-   "n": 6668
+   "start": 17295,
+   "n": 6560
   },
   {
    "sample": "P5",
    "real": 3,
-   "start": 24178,
-   "n": 6656
+   "start": 23855,
+   "n": 6663
   },
   {
    "sample": "P5",
    "real": 4,
-   "start": 30834,
-   "n": 6746
+   "start": 30518,
+   "n": 6546
   }
  ],
- "rsun_in_rearth": 109.29838329932507,
+ "rsun_in_rearth": 109.1979281117564,
  "s_earth_abs": 238.0,
+ "duty_cycle": 0.93,
+ "ld_u": 0.6,
  "s_thresh": 280.0,
  "window": [
   10.0,
   2000.0
  ],
  "provenance": {
-  "source": "scripts/plato_rs_sample/population.json",
-  "generator": "make_population.py",
+  "source": "scripts/plato_rs_sample/site_raw",
+  "generator": "make_site_raw.py",
   "export_date": "2026-12-17",
-  "max_rel_depth_residual": 3.5e-05
+  "snr": "measurement_uncertainties.detection_snr, method 'optimistic'",
+  "pipeline_commit": "bb97456 with uncommitted changes"
  }
 }

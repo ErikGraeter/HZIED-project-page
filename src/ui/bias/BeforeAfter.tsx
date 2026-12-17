@@ -112,7 +112,7 @@ export function BeforeAfter({ pop, cuts }: { pop: Population; cuts: Cuts }) {
               <td>{num(calc.hot.mean)}</td><td>{num(calc.cold.mean)}</td><td><b>{diff(calc.hot.mean, calc.cold.mean)}</b></td>
             </tr>
             <tr className={sim ? 'on' : ''}>
-              <td>Simulated planets</td>
+              <td>Simulated planets, {pop.pooled ?? pop.meta.realisations} realisations</td>
               {([S.before, S.after] as const).flatMap((q, k) => [
                 <td key={`h${k}`}>{num(q.hot.mean)}</td>, <td key={`c${k}`}>{num(q.cold.mean)}</td>,
                 <td key={`d${k}`}><b>{diff(q.hot.mean, q.cold.mean)}</b>{pm(Math.hypot(q.hot.se, q.cold.se))}</td>,

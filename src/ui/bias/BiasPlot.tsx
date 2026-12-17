@@ -1,7 +1,7 @@
 // Radius versus absorbed flux of the null population, with the mean radii of the
 // detected hot and cold planets.  Drag with the mouse to zoom, double-click to reset.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { scaleLinear, scaleLog } from 'd3-scale';
 import { fluxBins, fluxTrend, type BiasSample, type Cuts, type Planet, type Population, type Summary } from '../../model/selection';
 
@@ -30,9 +30,12 @@ export function BiasPlot(props: Props) {
   const [hover, setHover] = useState<{ q: Planet; x: number; y: number } | null>(null);
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const c = ref.current!;
-    const ro = new ResizeObserver(() => setSize({ w: c.clientWidth, h: c.clientHeight }));
+    // measure at once: the observer's first call waits for a rendered frame
+    const measure = () => setSize((p) => (p.w === c.clientWidth && p.h === c.clientHeight ? p : { w: c.clientWidth, h: c.clientHeight }));
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(c);
     return () => ro.disconnect();
   }, []);
@@ -81,7 +84,9 @@ export function BiasPlot(props: Props) {
     const c = ref.current!;
     if (!w || !h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    // resizing clears the buffer, so do it only when the size has changed
+    const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
