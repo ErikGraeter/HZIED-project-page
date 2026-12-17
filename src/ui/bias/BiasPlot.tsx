@@ -42,6 +42,37 @@ export function BiasPlot(props: Props) {
   const x = scaleLog().domain(view.x).range([m.l, Math.max(w - m.r, m.l + 1)]);
   const y = scaleLinear().domain(view.y).range([Math.max(h - m.b, m.t + 1), m.t]);
 
+  // The points are drawn once per selection and view into their own layer, so that
+  // hovering and dragging stay fast with the pooled realisations (3e5 points).
+  const toX = (S: number) => m.l + (Math.log(view.x[0] / S) / Math.log(view.x[0] / view.x[1])) * (w - m.r - m.l);
+  const toY = (R: number) => h - m.b - ((R - view.y[0]) / (view.y[1] - view.y[0])) * (h - m.b - m.t);
+  const cache = useRef<{ key: unknown[]; canvas: HTMLCanvasElement } | null>(null);
+  const layer = () => {
+    const key = [planets, stage, w, h, view.x[0], view.x[1], view.y[0], view.y[1]];
+    if (cache.current && key.every((k, j) => k === cache.current!.key[j])) return cache.current.canvas;
+    const canvas = document.createElement('canvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    const g = canvas.getContext('2d')!;
+    g.scale(dpr, dpr);
+    const dots = (det: boolean, r: number, fill: string) => {
+      g.fillStyle = fill;
+      for (const q of planets) {
+        if (q.detected !== det) continue;
+        const X = toX(pop.S[q.i]), Y = toY(pop.R[q.i]);
+        if (X < m.l || X > w - m.r || Y < m.t || Y > h - m.b) continue;
+        if (pop.pooled) g.fillRect(X - r, Y - r, 2 * r, 2 * r);
+        else { g.beginPath(); g.arc(X, Y, r, 0, 6.2832); g.fill(); }
+      }
+    };
+    const many = !!pop.pooled, big = small ? 1.5 : 1.9;
+    if (overlay) dots(false, many ? 0.5 : 1.3, many ? 'rgba(246,206,120,0.22)' : 'rgba(246,206,120,0.5)');
+    else if (showLost) dots(false, many ? 0.5 : big, many ? 'rgba(226,232,242,0.22)' : 'rgba(226,232,242,0.5)');
+    dots(true, many ? 0.5 : big, many ? 'rgba(226,232,242,0.22)' : 'rgba(226,232,242,0.5)');
+    cache.current = { key, canvas };
+    return canvas;
+  };
+
   useEffect(() => {
     const c = ref.current!;
     if (!w || !h) return;
@@ -79,18 +110,7 @@ export function BiasPlot(props: Props) {
 
     g.save();
     g.beginPath(); g.rect(x0, y1, x1 - x0, y0 - y1); g.clip();
-    const dots = (det: boolean, r: number, fill: string) => {
-      g.fillStyle = fill;
-      for (const q of planets) {
-        if (q.detected !== det) continue;
-        const X = x(pop.S[q.i]), Y = y(pop.R[q.i]);
-        if (X < x0 || X > x1 || Y < y1 || Y > y0) continue;
-        g.beginPath(); g.arc(X, Y, r, 0, 6.2832); g.fill();
-      }
-    };
-    if (overlay) dots(false, 1.3, 'rgba(246,206,120,0.5)');
-    else if (showLost) dots(false, small ? 1.5 : 1.9, 'rgba(226,232,242,0.5)');
-    dots(true, small ? 1.5 : 1.9, 'rgba(226,232,242,0.5)');
+    g.drawImage(layer(), 0, 0, w, h);
 
     // threshold and means
     const { s_thresh: st, window: [s0, s1] } = pop.meta;
@@ -135,7 +155,7 @@ export function BiasPlot(props: Props) {
     let best: Planet | null = null, bd = 100;
     for (const q of planets) {
       if (!q.detected && !showLost) continue;
-      const d = (x(pop.S[q.i]) - X) ** 2 + (y(pop.R[q.i]) - Y) ** 2;
+      const d = (toX(pop.S[q.i]) - X) ** 2 + (toY(pop.R[q.i]) - Y) ** 2;
       if (d < bd) { bd = d; best = q; }
     }
     setHover(best ? { q: best, x: x(pop.S[best.i]), y: y(pop.R[best.i]) } : null);

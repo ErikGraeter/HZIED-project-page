@@ -1,10 +1,10 @@
 // Selection bias page (#selection-bias): interactive null population and the
 // equations that decide which planets are detected.
 
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import {
-  BIAS_SAMPLES, HOSTS, evaluate, fetchPopulation, limitRatio, limitsAt, expectedDelta, summarise,
-  type BiasSample, type Cuts, type Filters, type Population, type SelectionMeta, type SideSummary,
+  BIAS_SAMPLES, HOSTS, evaluate, fetchPooled, fetchPopulation, limitRatio, limitsAt, expectedDelta, summarise,
+  type BiasSample, type Cuts, type Filters, type PooledMeta, type Population, type SelectionMeta, type SideSummary,
 } from '../../model/selection';
 import { fmt, fmtSigma, signed } from '../format';
 import { BeforeAfter } from './BeforeAfter';
@@ -16,10 +16,15 @@ import {
 
 const metaFile = import.meta.glob<SelectionMeta>('../../data/selection_bias_meta.json', { eager: true, import: 'default' });
 const binFile = import.meta.glob<string>('../../data/selection_bias.bin.gz', { eager: true, query: '?url', import: 'default' });
+const pooledMetaFile = import.meta.glob<PooledMeta>('../../data/selection_bias_pooled_meta.json', { eager: true, import: 'default' });
+const pooledFile = import.meta.glob<string>('../../data/selection_bias_pooled.bin.gz', { eager: true, query: '?url', import: 'default' });
 const META = Object.values(metaFile)[0];
+const POOLED_META = Object.values(pooledMetaFile)[0];
+const POOLED_URL = Object.values(pooledFile)[0];
 const BIN_URL = Object.values(binFile)[0];
 
 const START: Cuts = { useSnr: true, snr: 7.1, useDepth: false, ppm: 50, years: 4, nMin: 3 };
+const int = (x: number) => x.toLocaleString('en-US');
 const sgn = (x: number, d = 2) => (Number.isFinite(x) ? signed(x, d) : '–');
 const share = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)} %` : '–');
 
@@ -39,6 +44,9 @@ export default function BiasPage() {
   const [filters, setFilters] = useState<Filters>({ mass: true, flux: false });
   const [stage, setStage] = useState<Stage>('both');
   const [real, setReal] = useState(0);
+  const [usePooled, setUsePooled] = useState(false);
+  const [pooled, setPooled] = useState<Population | null>(null);
+  const [pooledError, setPooledError] = useState('');
   const set = (c: Partial<Cuts>) => setCuts((p) => ({ ...p, ...c }));
 
   useEffect(() => {
@@ -48,8 +56,23 @@ export default function BiasPage() {
     return () => { alive = false; };
   }, []);
 
-  const planets = useMemo(() => (pop ? evaluate(pop, samples, real, cuts, filters) : []), [pop, samples, real, cuts, filters]);
-  const sum = useMemo(() => (pop ? summarise(pop, planets, cuts) : null), [pop, planets, cuts]);
+  // the 100 pooled realisations (4 MB) load when they are first selected
+  useEffect(() => {
+    if (!usePooled || pooled || !META || !POOLED_META || !POOLED_URL) return;
+    let alive = true;
+    fetchPooled(POOLED_URL, POOLED_META, META).then((p) => alive && setPooled(p)).catch((e: Error) => { if (alive) { setPooledError(e.message); setUsePooled(false); } });
+    return () => { alive = false; };
+  }, [usePooled, pooled]);
+
+  // heavy parts follow the controls with low priority, so that the sliders stay responsive
+  const later = useDeferredValue(cuts);
+  const many = usePooled && !!pooled;
+  const src = many ? pooled : pop;
+  // the pooled file holds only the planets of the test's mass range
+  const shown = useMemo(() => (many ? { ...filters, mass: true } : filters), [many, filters]);
+  const planets = useMemo(() => (src ? evaluate(src, samples, many ? 0 : real, later, shown) : []), [src, samples, many, real, later, shown]);
+  const sum = useMemo(() => (src ? summarise(src, planets, later) : null), [src, planets, later]);
+  const calc = useMemo(() => (pop && many ? expectedDelta(pop, samples, later) : NaN), [pop, many, samples, later]);
   const nDet = useMemo(() => planets.reduce((a, q) => a + (q.detected ? 1 : 0), 0), [planets]);
 
   return (
@@ -63,13 +86,13 @@ export default function BiasPage() {
               and the cold planets different mean radii.
             </p>
           </header>
-          {!pop || !sum ? <div className="bias-wait" role="status">{error || 'Loading the population'}</div> : (
+          {!pop || !src || !sum ? <div className="bias-wait" role="status">{error || 'Loading the population'}</div> : (
             <div className="bias-grid">
               <figure className="bias-fig">
                 <div className="seg bias-stage" role="group" aria-label="Planets shown">
                   {([['before', 'Population'], ['after', 'Detected by survey'], ['both', 'Overlay']] as const).map(([k, l]) => <button key={k} aria-pressed={stage === k} onClick={() => setStage(k)}>{l}</button>)}
                 </div>
-                <BiasPlot pop={pop} planets={planets} summary={sum} cuts={cuts} stage={stage} windowOnly={filters.flux} rockyOnly={filters.mass} />
+                <BiasPlot pop={src} planets={planets} summary={sum} cuts={later} stage={stage} windowOnly={shown.flux} rockyOnly={shown.mass} />
                 <figcaption>
                   <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> {stage === 'before' ? 'all transiting planets' : 'detected'}</span>
                   {stage === 'both' && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
@@ -79,12 +102,12 @@ export default function BiasPage() {
                   <span className="bias-hint">Drag to zoom, double-click to reset</span>
                 </figcaption>
                 <dl className="bias-readout">
-                  <div><dt>Population, hot / cold</dt><dd>{sum.hot.transiting} / {sum.cold.transiting}</dd></div>
+                  <div><dt>Population, hot / cold</dt><dd>{int(sum.hot.transiting)} / {int(sum.cold.transiting)}</dd></div>
                   <div><dt>ΔR of the population</dt><dd>{sgn(sum.hot.before.mean - sum.cold.before.mean, 3)} <small>± {fmt(Math.hypot(sum.hot.before.se, sum.cold.before.se), 3)} R⊕</small></dd></div>
                   <div><dt>Detected, all fluxes</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
-                  <div><dt>Detected, hot / cold</dt><dd>{sum.hot.detected} / {sum.cold.detected}</dd></div>
+                  <div><dt>Detected, hot / cold</dt><dd>{int(sum.hot.detected)} / {int(sum.cold.detected)}</dd></div>
                   <div><dt>ΔR of the detected planets</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>± {fmt(Math.hypot(sum.hot.seDet, sum.cold.seDet), 3)} R⊕</small></dd></div>
-                  <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>
+                  {many ? <div><dt>ΔR calculated from (16)</dt><dd>{Math.abs(calc) < 5e-4 ? '0' : sgn(calc, 3)} <small>R⊕</small></dd></div> : <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>}
                 </dl>
               </figure>
 
@@ -126,25 +149,31 @@ export default function BiasPage() {
                 <div className="ctl">
                   <span className="ctl-k">Planets shown</span>
                   <div className="bias-chips">
-                    <button aria-pressed={filters.mass} onClick={() => setFilters((f) => ({ ...f, mass: !f.mass }))}>0.5 to 5 M⊕</button>
+                    <button aria-pressed={shown.mass} disabled={usePooled} title={usePooled ? 'The pooled realisations contain only planets of 0.5 to 5 M⊕' : undefined} onClick={() => setFilters((f) => ({ ...f, mass: !f.mass }))}>0.5 to 5 M⊕</button>
                     <button aria-pressed={filters.flux} onClick={() => setFilters((f) => ({ ...f, flux: !f.flux }))}>10 to 2000 W m⁻²</button>
                   </div>
                 </div>
                 <div className="ctl">
                   <span className="ctl-k">Realisation</span>
-                  <Chips label="Realisation" values={Array.from({ length: pop.meta.realisations }, (_, k) => k)} current={real} on={setReal} format={(v) => String(v + 1)} />
+                  <Chips label="Realisation" values={Array.from({ length: pop.meta.realisations }, (_, k) => k)} current={usePooled ? null : real} on={(v) => { setReal(v); setUsePooled(false); }} format={(v) => String(v + 1)} />
+                  {POOLED_META && (
+                    <div className="bias-chips bias-pooled">
+                      <button aria-pressed={usePooled} onClick={() => { setPooledError(''); setUsePooled((v) => !v); }}>{usePooled && !pooled ? 'Loading' : `${POOLED_META.pooled} realisations pooled`}</button>
+                    </div>
+                  )}
+                  {pooledError && <p className="st-foot" role="alert">{pooledError}</p>}
                 </div>
               </div>
             </div>
           )}
         </section>
-        {pop && sum && <Explanation pop={pop} cuts={cuts} hot={sum.hot} cold={sum.cold} />}
+        {pop && sum && <Explanation pop={pop} cuts={later} hot={sum.hot} cold={sum.cold} realisations={many ? pooled.pooled! : 1} />}
       </main>
     </div>
   );
 }
 
-function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; hot: SideSummary; cold: SideSummary }) {
+const Explanation = memo(function Explanation({ pop, cuts, hot, cold, realisations }: { pop: Population; cuts: Cuts; hot: SideSummary; cold: SideSummary; realisations: number }) {
   const years = [2, 4, 8.5, 16.5];
   const table = useMemo(() => {
     const base: Cuts = { ...START, useSnr: false, useDepth: false };
@@ -291,7 +320,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
         <div className="bias-tables">
           <div className="table-scroll">
             <table className="prov bias-table">
-              <caption>Planets in the test window with the settings chosen above (this realisation). Radius limits are medians over the planets with enough transits, from (6) and (7).</caption>
+              <caption>Planets in the test window with the settings chosen above ({realisations > 1 ? `${realisations} realisations pooled` : 'this realisation'}). Radius limits are medians over the planets with enough transits, from (6) and (7).</caption>
               <thead><tr><th /><th className="hot">Hot</th><th className="cold">Cold</th></tr></thead>
               <tbody>{rows.map(([k, f]) => <tr key={k}><td>{k}</td><td>{f(hot)}</td><td>{f(cold)}</td></tr>)}</tbody>
             </table>
@@ -317,7 +346,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
       </section>
     </>
   );
-}
+});
 
 
 const Ra = sub(i('R'), i('a'));

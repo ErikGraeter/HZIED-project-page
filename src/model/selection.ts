@@ -27,6 +27,27 @@ export interface Population {
   /** R [R⊕], S_abs [W m⁻²], P [d], T14 [h], NSR [ppm √h], M [M⊕], R★ [R☉], L★ [L☉], depth [ppm]. */
   R: Float32Array; S: Float32Array; P: Float32Array; T: Float32Array;
   nsr: Float32Array; M: Float32Array; Rs: Float32Array; L: Float32Array; ppm: Float32Array;
+  /** Number of realisations pooled into one, if any. */
+  pooled?: number;
+}
+
+export interface PooledMeta { n: number; columns: string[]; limits: Record<string, [number, number]>; blocks: SelectionMeta['blocks']; pooled: number }
+
+/** Planets of 0.5 to 5 M⊕ of many realisations (uint16 columns, logarithmic), as one realisation. */
+export function decodePooled(buf: ArrayBuffer, pm: PooledMeta, base: SelectionMeta): Population {
+  const n = pm.n;
+  if (buf.byteLength !== 2 * n * pm.columns.length) throw new Error('pooled population: unexpected size');
+  const col = (name: string) => {
+    const [lo, hi] = pm.limits[name], f = Math.log(hi / lo) / 65535;
+    return Float32Array.from(new Uint16Array(buf, 2 * n * pm.columns.indexOf(name), n), (v) => lo * Math.exp(v * f));
+  };
+  const R = col('R'), Rs = col('Rs');
+  return {
+    meta: { ...base, n, blocks: pm.blocks, realisations: 1 }, pooled: pm.pooled,
+    R, Rs, S: col('S'), P: col('P'), T: col('T'), nsr: col('nsr'),
+    M: new Float32Array(n).fill(1), L: new Float32Array(n).fill(NaN),   // all inside the mass range; L is not exported
+    ppm: R.map((r, i) => depthPpm(r, Rs[i], base.rsun_in_rearth)),
+  };
 }
 
 export function decodePopulation(buf: ArrayBuffer, meta: SelectionMeta): Population {
@@ -255,14 +276,17 @@ export function limitsAt(h: Host, S: number, c: Cuts, meta: Pick<SelectionMeta, 
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
-export async function fetchPopulation(url: string, meta: SelectionMeta): Promise<Population> {
+async function fetchBytes(url: string, size: number): Promise<ArrayBuffer> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`population: HTTP ${res.status}`);
   const bytes = new Uint8Array(await res.arrayBuffer());
   // a server may already have removed the gzip layer (Content-Encoding)
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b && bytes.length !== 4 * meta.n * meta.columns.length) {
-    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return decodePopulation(await new Response(stream).arrayBuffer(), meta);
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b && bytes.length !== size) {
+    return new Response(new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }
-  return decodePopulation(bytes.buffer as ArrayBuffer, meta);
+  return bytes.buffer as ArrayBuffer;
 }
+export const fetchPopulation = async (url: string, meta: SelectionMeta) =>
+  decodePopulation(await fetchBytes(url, 4 * meta.n * meta.columns.length), meta);
+export const fetchPooled = async (url: string, pm: PooledMeta, base: SelectionMeta) =>
+  decodePooled(await fetchBytes(url, 2 * pm.n * pm.columns.length), pm, base);

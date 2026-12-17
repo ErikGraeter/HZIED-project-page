@@ -3,8 +3,9 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePopulation, evaluate, expectedDelta, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, R_GRID, type Cuts, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -73,6 +74,17 @@ describe('selection bias', () => {
     expect(testPlanets(pop, three).filter((q) => q.detected).length).toBe(1256 + 191);
     expect(expectedDelta(pop, ALL, three)).toBeCloseTo(0, 10);
     expect(Number.isFinite(expectedDelta(pop, ALL, cuts(4, { useSnr: true, nMin: 0 })))).toBe(true);
+  });
+  it('agrees with the calculation when 100 realisations are pooled', () => {
+    const pm = pooledJson as unknown as PooledMeta;
+    const z = gunzipSync(readFileSync(new URL('../src/data/selection_bias_pooled.bin.gz', import.meta.url)));
+    const big = decodePooled(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer, pm, meta);
+    for (const [set, c] of [[ALL, cuts(4, { useSnr: true })], [P4, cuts(4, { useSnr: true })], [P5, cuts(4, { useDepth: true })], [ALL, cuts(16.5, { useSnr: true })]] as const) {
+      const s = summarise(big, evaluate(big, set, 0, c, { mass: true, flux: true }), c);
+      const dPop = s.hot.before.mean - s.cold.before.mean, dDet = s.hot.meanDet - s.cold.meanDet, e = expectedDelta(pop, set, c);
+      expect(Math.abs(dPop)).toBeLessThan(3 * Math.hypot(s.hot.before.se, s.cold.before.se));
+      expect(Math.abs(dDet - e)).toBeLessThan(3 * Math.hypot(s.hot.seDet, s.cold.seDet) + 0.003);
+    }
   });
   it('turns identical radii into different means', () => {
     const s = { useSnr: true }, d = { useDepth: true };
