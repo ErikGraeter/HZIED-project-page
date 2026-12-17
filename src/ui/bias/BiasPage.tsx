@@ -1,0 +1,276 @@
+// Selection bias page (#selection-bias): interactive null population and the
+// equations that decide which planets are detected.
+
+import { useEffect, useMemo, useState } from 'react';
+import {
+  BIAS_SAMPLES, HOSTS, evaluate, fetchPopulation, limitsAt, meanDelta, summarise,
+  type BiasSample, type Cuts, type Filters, type Population, type SelectionMeta, type SideSummary,
+} from '../../model/selection';
+import { fmt, fmtSigma, signed } from '../format';
+import { BiasPlot } from './BiasPlot';
+import {
+  Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, sup, t, unit,
+} from './Equation';
+
+const metaFile = import.meta.glob<SelectionMeta>('../../data/selection_bias_meta.json', { eager: true, import: 'default' });
+const binFile = import.meta.glob<string>('../../data/selection_bias.bin.gz', { eager: true, query: '?url', import: 'default' });
+const META = Object.values(metaFile)[0];
+const BIN_URL = Object.values(binFile)[0];
+
+const START: Cuts = { useSnr: true, snr: 7.1, useDepth: false, ppm: 50, years: 4, nMin: 3 };
+const sgn = (x: number, d = 2) => (Number.isFinite(x) ? signed(x, d) : '–');
+const share = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)} %` : '–');
+
+function Chips({ label, values, current, on, format }: { label: string; values: number[]; current: number | null; on: (v: number) => void; format: (v: number) => string }) {
+  return (
+    <div className="bias-chips" role="group" aria-label={label}>
+      {values.map((v) => <button key={v} aria-pressed={current === v} onClick={() => on(v)}>{format(v)}</button>)}
+    </div>
+  );
+}
+
+export default function BiasPage() {
+  const [pop, setPop] = useState<Population | null>(null);
+  const [error, setError] = useState('');
+  const [cuts, setCuts] = useState<Cuts>(START);
+  const [samples, setSamples] = useState<Record<BiasSample, boolean>>({ P1: true, P4: true, P5: true });
+  const [filters, setFilters] = useState<Filters>({ mass: false, flux: false });
+  const [showLost, setShowLost] = useState(true);
+  const [real, setReal] = useState(0);
+  const set = (c: Partial<Cuts>) => setCuts((p) => ({ ...p, ...c }));
+
+  useEffect(() => {
+    if (!META || !BIN_URL) { setError('The population has not been exported (scripts/export_selection_bias.py).'); return; }
+    let alive = true;
+    fetchPopulation(BIN_URL, META).then((p) => alive && setPop(p)).catch((e: Error) => alive && setError(e.message));
+    return () => { alive = false; };
+  }, []);
+
+  const planets = useMemo(() => (pop ? evaluate(pop, samples, real, cuts, filters) : []), [pop, samples, real, cuts, filters]);
+  const sum = useMemo(() => (pop ? summarise(pop, planets, cuts) : null), [pop, planets, cuts]);
+  const nDet = useMemo(() => planets.reduce((a, q) => a + (q.detected ? 1 : 0), 0), [planets]);
+
+  return (
+    <div className="bias-page">
+      <main>
+        <section className="section bias-top" aria-labelledby="bias-title">
+          <header className="bias-head">
+            <h1 id="bias-title">Selection bias of the radius test</h1>
+            <p className="lede">
+              None of these simulated planets has a steam atmosphere. The detection criteria alone can still give the hot
+              and the cold planets different mean radii.
+            </p>
+          </header>
+          {!pop || !sum ? <div className="bias-wait" role="status">{error || 'Loading the population'}</div> : (
+            <div className="bias-grid">
+              <figure className="bias-fig">
+                <BiasPlot pop={pop} planets={planets} summary={sum} cuts={cuts} showLost={showLost} windowOnly={filters.flux} />
+                <figcaption>
+                  <span><i className="lg-dot" style={{ background: '#e2e8f2' }} /> detected</span>
+                  {showLost && <span><i className="lg-dot" style={{ background: '#f6ce78' }} /> transiting, not detected</span>}
+                  <span><i className="lg-line" style={{ borderColor: 'var(--hot)' }} /> mean, 280 to 2000 W m⁻²</span>
+                  <span><i className="lg-line" style={{ borderColor: 'var(--cold)' }} /> mean, 10 to 280 W m⁻²</span>
+                  <span>bands: standard error</span>
+                  <span className="bias-hint">Drag to zoom, double-click to reset</span>
+                </figcaption>
+                <dl className="bias-readout">
+                  <div><dt>Detected, all fluxes</dt><dd>{nDet.toLocaleString('en-US')}</dd></div>
+                  <div><dt>Hot / cold in the test</dt><dd>{sum.hot.detected} / {sum.cold.detected}</dd></div>
+                  <div><dt>⟨R⟩ hot</dt><dd>{fmt(sum.hot.meanDet, 3)} <small>± {fmt(sum.hot.seDet, 3)} R⊕</small></dd></div>
+                  <div><dt>⟨R⟩ cold</dt><dd>{fmt(sum.cold.meanDet, 3)} <small>± {fmt(sum.cold.seDet, 3)} R⊕</small></dd></div>
+                  <div><dt>ΔR, hot minus cold</dt><dd>{sgn(sum.hot.meanDet - sum.cold.meanDet, 3)} <small>R⊕</small></dd></div>
+                  <div><dt>Welch t-test, hot &gt; cold</dt><dd>{sum.test ? fmtSigma(sum.test.sigma) : '–'} <small>{sum.test ? `t = ${sgn(sum.test.t)}` : ''}</small></dd></div>
+                </dl>
+              </figure>
+
+              <div className="bias-ctl">
+                <div className="ctl">
+                  <span className="ctl-k">Detection criteria</span>
+                  <div className="bias-chips">
+                    <button aria-pressed={cuts.useSnr} onClick={() => set({ useSnr: !cuts.useSnr })}>S/N cut</button>
+                    <button aria-pressed={cuts.useDepth} onClick={() => set({ useDepth: !cuts.useDepth })}>Depth cut (ppm)</button>
+                  </div>
+                </div>
+                <div className={`field${cuts.useSnr ? '' : ' off'}`}>
+                  <label htmlFor="b-snr">S/N threshold <b>{cuts.useSnr ? cuts.snr : 'off'}</b></label>
+                  <input id="b-snr" type="range" min={3} max={40} step={0.1} value={cuts.snr} onChange={(e) => set({ snr: +e.target.value, useSnr: true })} />
+                  <Chips label="S/N presets" values={[5, 7.1, 10, 15, 20, 30]} current={cuts.useSnr ? cuts.snr : null} on={(v) => set({ snr: v, useSnr: true })} format={String} />
+                </div>
+                <div className={`field${cuts.useDepth ? '' : ' off'}`}>
+                  <label htmlFor="b-ppm">Minimum transit depth <b>{cuts.useDepth ? `${cuts.ppm} ppm` : 'off'}</b></label>
+                  <input id="b-ppm" type="range" min={10} max={500} step={5} value={cuts.ppm} onChange={(e) => set({ ppm: +e.target.value, useDepth: true })} />
+                  <Chips label="Depth presets" values={[20, 50, 80, 100, 200, 500]} current={cuts.useDepth ? cuts.ppm : null} on={(v) => set({ ppm: v, useDepth: true })} format={String} />
+                </div>
+                <div className="field">
+                  <label htmlFor="b-yr">Observing time <b>{cuts.years} yr</b></label>
+                  <input id="b-yr" type="range" min={1} max={20} step={0.5} value={cuts.years} onChange={(e) => set({ years: +e.target.value })} />
+                  <Chips label="Observing time presets" values={[2, 4, 6, 8.5, 10]} current={cuts.years} on={(v) => set({ years: v })} format={(v) => `${v} yr`} />
+                </div>
+                <div className="bias-pair">
+                  <div className="ctl">
+                    <span className="ctl-k">Minimum transits</span>
+                    <Chips label="Minimum number of transits" values={[1, 2, 3]} current={cuts.nMin} on={(v) => set({ nMin: v })} format={String} />
+                  </div>
+                  <div className="ctl">
+                    <span className="ctl-k">Samples</span>
+                    <div className="bias-chips">
+                      {BIAS_SAMPLES.map((s) => <button key={s} aria-pressed={samples[s]} onClick={() => setSamples((p) => ({ ...p, [s]: !p[s] }))}>{s}</button>)}
+                    </div>
+                  </div>
+                </div>
+                <div className="ctl">
+                  <span className="ctl-k">Planets shown</span>
+                  <div className="bias-chips">
+                    <button aria-pressed={filters.mass} onClick={() => setFilters((f) => ({ ...f, mass: !f.mass }))}>0.5 to 5 M⊕</button>
+                    <button aria-pressed={filters.flux} onClick={() => setFilters((f) => ({ ...f, flux: !f.flux }))}>10 to 2000 W m⁻²</button>
+                    <button aria-pressed={showLost} onClick={() => setShowLost((v) => !v)}>Undetected</button>
+                  </div>
+                </div>
+                <div className="ctl">
+                  <span className="ctl-k">Realisation</span>
+                  <Chips label="Realisation" values={Array.from({ length: pop.meta.realisations }, (_, k) => k)} current={real} on={setReal} format={(v) => String(v + 1)} />
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+        {pop && sum && <Explanation pop={pop} cuts={cuts} hot={sum.hot} cold={sum.cold} />}
+      </main>
+    </div>
+  );
+}
+
+function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; hot: SideSummary; cold: SideSummary }) {
+  const years = [2, 4, 8.5, 16.5];
+  const table = useMemo(() => {
+    const base: Cuts = { ...START, useSnr: false, useDepth: false };
+    return (['P4', 'P5', 'all'] as const).map((s) => ({
+      s,
+      rows: ([['three transits only', {}], ['and S/N ≥ 7.1', { useSnr: true }], ['and δ ≥ 50 ppm', { useDepth: true }]] as [string, Partial<Cuts>][]).map(([name, c]) => ({
+        name,
+        v: years.map((y) => meanDelta(pop, { P1: s === 'all', P4: s !== 'P5', P5: s !== 'P4' }, { ...base, ...c, years: y })),
+      })),
+    }));
+  }, [pop]);
+  const rows: [string, (s: SideSummary) => string][] = [
+    ['Transiting planets', (s) => String(s.transiting)],
+    [`At least ${cuts.nMin} transit${cuts.nMin > 1 ? 's' : ''}`, (s) => `${s.enough} (${share(s.enough, s.transiting)})`],
+    [`With enough transits, S/N ≥ ${cuts.snr}${cuts.useSnr ? '' : ' (not applied)'}`, (s) => `${s.passSnr} (${share(s.passSnr, s.enough)})`],
+    [`With enough transits, δ ≥ ${cuts.ppm} ppm${cuts.useDepth ? '' : ' (not applied)'}`, (s) => `${s.passDepth} (${share(s.passDepth, s.enough)})`],
+    ['Median host radius', (s) => `${fmt(s.rStar)} R☉`],
+    ['Median radius limit, S/N', (s) => `${fmt(s.rMinSnr)} R⊕`],
+    ['Median radius limit, depth', (s) => `${fmt(s.rMinDepth)} R⊕`],
+    ['⟨R⟩ before S/N and depth cuts', (s) => `${fmt(s.meanAll, 3)} R⊕`],
+    ['⟨R⟩ of the detected planets', (s) => `${fmt(s.meanDet, 3)} R⊕`],
+  ];
+  const pow = (a: string, e: string) => sup(a, n(e));
+  return (
+    <>
+      <section className="section bias-text" aria-labelledby="bias-detect">
+        <h2 id="bias-detect">When a planet counts as detected</h2>
+        <div className="prose">
+          <h3>Transit depth</h3>
+          <p>A planet of radius <M>{Rp}</M> blocks a fraction of the stellar disc that depends only on the radius ratio. Limb darkening is neglected.</p>
+          <Eq num={1}>{row(i('δ'), o('='), sup(paren(frac(Rp, Rst)), n(2)), o('='), n(83.7), unit('ppm'), o('×'), sup(paren(frac(Rp, sub(i('R'), o('⊕')))), n(2)), sup(paren(frac(Rst, sub(i('R'), o('☉')))), row(o('−'), n(2))))}</Eq>
+          <p>An Earth in front of the Sun gives 84 ppm. In front of an M dwarf of 0.5 R☉ the same planet gives 335 ppm, and in front of a star of 1.5 R☉ only 37 ppm.</p>
+
+          <h3>Number and duration of transits</h3>
+          <p>During the observing time <M>{i('T')}</M> a planet with period <M>{i('P')}</M> transits</p>
+          <Eq num={2}>{row(Ntr, o('='), floor(frac(i('T'), i('P'))), gap, t('and'), gap, Ntr, o('≥'), Nmin)}</Eq>
+          <p>times, and at least <M>{Nmin}</M> transits (three by default) are required. Each transit lasts (Winn 2010)</p>
+          <Eq num={3}>{row(T14, o('='), frac(i('P'), i('π')), t('arcsin'), o('&#8289;'), paren(frac(row(Rst), i('a')), frac(sqrt(sup(row(o('('), n(1), o('+'), i('k'), o(')')), n(2)), o('−'), sup(i('b'), n(2))), row(t('sin'), o('&#8289;'), '<mspace width="0.15em"/>', i('i')))), frac(sqrt(n(1), o('−'), sup(i('e'), n(2))), row(n(1), o('+'), i('e'), '<mspace width="0.15em"/>', t('sin'), o('&#8289;'), '<mspace width="0.15em"/>', i('ω'))))}</Eq>
+          <p>with <M>{row(i('k'), o('='), Rp, o('/'), Rst)}</M>, impact parameter <M>{i('b')}</M>, semi-major axis <M>{i('a')}</M>, inclination <M>{i('i')}</M>, eccentricity <M>{i('e')}</M> and argument of periastron <M>{i('ω')}</M>.</p>
+
+          <h3>Signal-to-noise ratio</h3>
+          <p>The PLATO Input Catalogue lists a noise-to-signal ratio NSR for every star, the photometric noise in ppm after one hour of observation. White noise averages down with the square root of the time spent in transit, which adds up to <M>{row(Ntr, T14)}</M> over all transits:</p>
+          <Eq num={4}>{row(SN, o('='), frac(i('δ'), NSR), sqrt(Ntr, frac(T14, row(n(1), unit('h')))), o('≥'), qmin)}</Eq>
+          <p>The default threshold is 7.1. The depth cut ignores the noise. Besides the transit requirement (2), it asks only for</p>
+          <Eq num={5}>{row(i('δ'), o('≥'), dmin)}</Eq>
+        </div>
+      </section>
+
+      <section className="section bias-text" aria-labelledby="bias-limit">
+        <h2 id="bias-limit">The smallest detectable planet</h2>
+        <div className="prose">
+          <p>Both cuts can be solved for the planet radius. Every star and orbit then has a radius limit, and planets below it drop out of the plot.</p>
+          <h3>Depth cut</h3>
+          <Eq num={6}>{row(Rdepth, o('='), Rst, sqrt(dmin), o('='), n(0.77), sub(i('R'), o('⊕')), frac(Rst, sub(i('R'), o('☉'))), sqrt(frac(dmin, row(n(50), unit('ppm')))))}</Eq>
+          <p>The limit contains the stellar radius and nothing else. Orbit, observing time and brightness enter only through the transit requirement (2), so a longer survey does not recover a planet that is too shallow.</p>
+          <h3>S/N cut</h3>
+          <Eq num={7}>{row(Rsn, o('='), Rst, sup(paren(qmin, NSR), n('1/2')), sup(paren(Ntr, frac(T14, row(n(1), unit('h')))), row(o('−'), n('1/4'))))}</Eq>
+          <p>To see how this depends on the flux, take many transits, <M>{row(Ntr, o('≈'), i('T'), o('/'), i('P'))}</M>, and a circular orbit. The total time in transit is then the observing time multiplied by the fraction of the orbit spent in front of the star,</p>
+          <Eq num={8}>{row(Ntr, T14, o('≈'), frac(i('T'), i('π')), '<mspace width="0.2em"/>', frac(Rst, i('a')), sqrt(sup(row(o('('), n(1), o('+'), i('k'), o(')')), n(2)), o('−'), sup(i('b'), n(2))))}</Eq>
+          <p>and the absorbed flux fixes the orbital distance, with 238 W m⁻² for the Earth (global mean, albedo 0.3):</p>
+          <Eq num={9}>{row(Sabs, o('='), n(238), unit('W m⁻²'), frac(row(Lst, o('/'), sub(i('L'), o('☉'))), sup(row(o('('), i('a'), o('/'), unit('au'), o(')')), n(2))))}</Eq>
+          <p>Inserting (8) and (9) into (7) gives</p>
+          <Eq num={10}>{row(Rsn, o('∝'), `<munder><munder accentunder="true">${row(pow(Rst, '3/4'), pow(Lst, '1/8'), pow(NSR, '1/2'))}<mo stretchy="true">⏟</mo></munder><mtext>host star</mtext></munder>`, '<mspace width="0.5em"/>', `<munder><munder accentunder="true">${sup(Sabs, row(o('−'), n('1/8')))}<mo stretchy="true">⏟</mo></munder><mtext>orbit</mtext></munder>`, '<mspace width="0.5em"/>', sup(i('T'), row(o('−'), n('1/4'))), '<mspace width="0.3em"/>', Q12)}</Eq>
+          <p>The stellar mass cancels. The exponents are small for the orbit and the observing time: from 2000 to 100 W m⁻² the limit rises by a factor of 1.45, and doubling the observing time lowers it by 16 %.</p>
+          <h3>Transit requirement</h3>
+          <p>Condition (2) means <M>{row(i('P'), o('≤'), i('T'), o('/'), Nmin)}</M>. With Kepler's third law and (9) this is a lower limit on the flux,</p>
+          <Eq num={11}>{row(Sabs, o('≥'), n(238), unit('W m⁻²'), frac(row(Lst, o('/'), sub(i('L'), o('☉'))), sup(row(o('('), Mst, o('/'), sub(i('M'), o('☉')), o(')')), n('2/3'))), sup(paren(frac(row(Nmin, o('×'), n(1), unit('yr')), i('T'))), n('4/3')))}</Eq>
+          <p>It does not depend on the planet radius. After two years with three transits, a star like the Sun shows only planets above 409 W m⁻², all of them on the hot side. After four years the limit is 162 W m⁻².</p>
+        </div>
+        <div className="table-scroll">
+          <table className="prov bias-table">
+            <caption>Radius limits for three example stars with the settings chosen above ({cuts.years} yr, S/N ≥ {cuts.snr}, δ ≥ {cuts.ppm} ppm). Circular orbit, central transit.</caption>
+            <thead><tr><th>Star</th><th>S<sub>abs</sub> [W m⁻²]</th><th>Period</th><th>Transits</th><th>T<sub>14</sub></th><th>Limit from S/N</th><th>Limit from depth</th></tr></thead>
+            <tbody>
+              {HOSTS.flatMap((h) => [2000, 280, 100].map((S, k) => {
+                const l = limitsAt(h, S, cuts, pop.meta);
+                return (
+                  <tr key={h.name + S} className={k === 0 ? 'first' : ''}>
+                    <td>{k === 0 ? <>{h.name}<small>{h.note}, {h.R} R☉</small></> : ''}</td>
+                    <td>{S}</td><td>{l.P < 100 ? l.P.toFixed(1) : l.P.toFixed(0)} d</td><td>{l.n}</td><td>{l.T14.toFixed(1)} h</td>
+                    <td>{l.rSnr === null ? 'too few transits' : `${l.rSnr.toFixed(2)} R⊕`}</td><td>{l.rDepth.toFixed(2)} R⊕</td>
+                  </tr>
+                );
+              }))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="section bias-text" aria-labelledby="bias-who">
+        <h2 id="bias-who">Which planets are lost, and what happens to the mean</h2>
+        <div className="prose">
+          <p>The planets in the simulation have radii between 0.75 and 3.5 R⊕. Losing the small ones raises the mean radius of those that remain:</p>
+          <Eq num={12}>{row(sub(row(o('⟨'), i('R'), o('⟩')), t('det')), o('='), frac(row(o('∫'), i('R'), i('f'), o('('), i('R'), o(')'), i('C'), o('('), i('R'), o(')'), t('d'), i('R')), row(o('∫'), i('f'), o('('), i('R'), o(')'), i('C'), o('('), i('R'), o(')'), t('d'), i('R'))))}</Eq>
+          <p>Here <M>{row(i('f'), o('('), i('R'), o(')'))}</M> is the radius distribution of the transiting planets and <M>{row(i('C'), o('('), i('R'), o(')'))}</M> the fraction of stars and orbits whose radius limit lies below <M>{i('R')}</M>. If <M>{i('C')}</M> were the same on both sides of the threshold, both means would shift by the same amount for equal <M>{i('f')}</M>. Two terms in (10) make it differ.</p>
+          <h3>The orbit favours large cold planets</h3>
+          <p>Around a given star, cold planets have longer periods and spend less total time in transit, so their radius limit is higher. More small planets are lost on the cold side, the cold mean rises more, and ΔR moves towards negative values. P4 shows this case, because its hot and cold planets orbit M dwarfs of the same size. The depth cut has no orbit term. At 50 ppm its limit for these stars is about 0.4 R⊕, below the smallest simulated planet, and no P4 planet is lost.</p>
+          <h3>The host star favours large hot planets</h3>
+          <p>In P5 the two sides have different hosts. According to (11), a short survey finds cold planets only around stars of low luminosity, which are small. After four years the median host radius in P5 is 0.86 R☉ on the cold side and 1.38 R☉ on the hot side. Small planets in front of the larger stars are too shallow for either cut. The hot mean then rises more, and ΔR becomes positive, the same sign as the real effect of steam atmospheres.</p>
+          <p>The S/N cut contains both terms and they partly cancel. The depth cut contains only the host term, which explains its larger positive ΔR after two and four years. With longer observation, cold planets around larger stars reach three transits as well. After 16.5 years the host radii are nearly equal (1.36 and 1.46 R☉), the host term fades, and for the S/N cut the orbit term remains.</p>
+        </div>
+        <div className="bias-tables">
+          <div className="table-scroll">
+            <table className="prov bias-table">
+              <caption>Planets in the test window with the settings chosen above (this realisation). Radius limits are medians over the planets with enough transits, from (6) and (7).</caption>
+              <thead><tr><th /><th className="hot">Hot</th><th className="cold">Cold</th></tr></thead>
+              <tbody>{rows.map(([k, f]) => <tr key={k}><td>{k}</td><td>{f(hot)}</td><td>{f(cold)}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div className="table-scroll">
+            <table className="prov bias-table">
+              <caption>ΔR = ⟨R⟩<sub>hot</sub> − ⟨R⟩<sub>cold</sub> in R⊕, mean of {pop.meta.realisations} realisations. No planet has a steam atmosphere.</caption>
+              <thead><tr><th>Sample and criterion</th>{years.map((y) => <th key={y}>{y} yr</th>)}</tr></thead>
+              <tbody>
+                {table.flatMap(({ s, rows: rr }) => rr.map((r, k) => (
+                  <tr key={s + r.name} className={k === 0 ? 'first' : ''}><td><b>{k === 0 ? (s === 'all' ? 'P1 + P4 + P5' : s) : ''}</b> {r.name}</td>{r.v.map((d, j) => <td key={j}>{sgn(d)}</td>)}</tr>
+                )))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="prose">
+          <p>The rows with three transits only are not zero. The simulated radius distribution itself depends on the period and the stellar mass (Bergsten et al. 2022), and the samples contribute differently to the two sides. The effect of a cut is the change relative to this row.</p>
+          <h3>Simplifications</h3>
+          <p>The population contains the transiting planets that Bioverse places around the P1, P4 and P5 stars in LOPS2, with periods from 2 to 2500 days; beyond 500 days the occurrence rates are extrapolated. The noise is the random noise at the beginning of the mission. Stellar variability, systematic noise and radius measurement errors are not included. Equation (4) uses all data taken in transit, without a duty cycle for gaps. Equation (2) counts complete periods only, the least favourable timing; depending on when the first transit occurs, a planet can show one transit more. The text and the last table refer to all simulated masses, without the 0.5 to 5 M⊕ filter. With five realisations, ΔR still scatters by several hundredths of an Earth radius, so the size of the bias is approximate.</p>
+        </div>
+      </section>
+    </>
+  );
+}
+
+
+const Q12 = `<msubsup>${row(o('('), SN, o(')'))}${t('min')}${n('1/2')}</msubsup>`;

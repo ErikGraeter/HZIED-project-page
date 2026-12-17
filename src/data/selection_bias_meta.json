@@ -1,0 +1,123 @@
+{
+ "n": 37580,
+ "columns": [
+  "R",
+  "S",
+  "P",
+  "T",
+  "nsr",
+  "M",
+  "Rs"
+ ],
+ "samples": [
+  "P1",
+  "P4",
+  "P5"
+ ],
+ "realisations": 5,
+ "blocks": [
+  {
+   "sample": "P1",
+   "real": 0,
+   "start": 0,
+   "n": 392
+  },
+  {
+   "sample": "P1",
+   "real": 1,
+   "start": 392,
+   "n": 421
+  },
+  {
+   "sample": "P1",
+   "real": 2,
+   "start": 813,
+   "n": 412
+  },
+  {
+   "sample": "P1",
+   "real": 3,
+   "start": 1225,
+   "n": 402
+  },
+  {
+   "sample": "P1",
+   "real": 4,
+   "start": 1627,
+   "n": 418
+  },
+  {
+   "sample": "P4",
+   "real": 0,
+   "start": 2045,
+   "n": 435
+  },
+  {
+   "sample": "P4",
+   "real": 1,
+   "start": 2480,
+   "n": 446
+  },
+  {
+   "sample": "P4",
+   "real": 2,
+   "start": 2926,
+   "n": 432
+  },
+  {
+   "sample": "P4",
+   "real": 3,
+   "start": 3358,
+   "n": 446
+  },
+  {
+   "sample": "P4",
+   "real": 4,
+   "start": 3804,
+   "n": 416
+  },
+  {
+   "sample": "P5",
+   "real": 0,
+   "start": 4220,
+   "n": 6636
+  },
+  {
+   "sample": "P5",
+   "real": 1,
+   "start": 10856,
+   "n": 6654
+  },
+  {
+   "sample": "P5",
+   "real": 2,
+   "start": 17510,
+   "n": 6668
+  },
+  {
+   "sample": "P5",
+   "real": 3,
+   "start": 24178,
+   "n": 6656
+  },
+  {
+   "sample": "P5",
+   "real": 4,
+   "start": 30834,
+   "n": 6746
+  }
+ ],
+ "rsun_in_rearth": 109.29838329932507,
+ "s_earth_abs": 238.0,
+ "s_thresh": 280.0,
+ "window": [
+  10.0,
+  2000.0
+ ],
+ "provenance": {
+  "source": "scripts/plato_rs_sample/population.json",
+  "generator": "make_population.py",
+  "export_date": "2026-12-17",
+  "max_rel_depth_residual": 3.5e-05
+ }
+}

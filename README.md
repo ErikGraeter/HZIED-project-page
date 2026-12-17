@@ -57,6 +57,7 @@ folder; if it is missing, `launch.command` installs it with a local cache
 | `&sample=artificial` / `plato` | choose the planet population |
 | `&still=1` | skip the intro fade and the star-map camera intro (for reproducible screenshots) |
 | `#samples` | open the PLATO stellar samples tab |
+| `#selection-bias` | open the Selection bias tab |
 
 ### Interaction
 
@@ -220,6 +221,15 @@ Code: `src/model/duration.ts`, `src/ui/duration/DurationSection.tsx`.
 # in the bioverse-hzied conda environment; reads the publication data, writes only src/data/hzied_duration.json
 python scripts/export_mission_duration.py --publication <path-to-publication-folder>
 ```
+
+## Selection bias page (`#selection-bias`)
+
+The null population (no steam inflation) of P1, P4 and P5 with adjustable S/N cut, depth cut, observing time and
+minimum number of transits, followed by the equations behind the cuts. The model is in `src/model/selection.ts`
+(tests: `tests/selection.test.ts`), the page in `src/ui/bias/`. `scripts/export_selection_bias.py` converts
+`Thesis/scripts/plato_rs_sample/population.json` to `src/data/selection_bias.bin.gz`. That JSON rounds transit depths
+to 10 ppm, so the export recovers the stellar radius from the absorbed flux and the depth from R / R_st. Counts
+near a threshold therefore differ slightly from the report `radius_bias_vs_duration_report.html`.
 
 ## PLATO stellar samples page (`#samples`)
 
