@@ -347,6 +347,36 @@ export function limitsAt(h: Host, S: number, c: Cuts, meta: Pick<SelectionMeta, 
   return { P, n, T14, rSnr: n >= c.nMin ? rMinSnr(h.R, h.nsr, n, T14, c.snr, meta.rsun_in_rearth) : null, rDepth: rMinDepth(h.R, c.ppm, meta.rsun_in_rearth) };
 }
 
+// ── The S/N limit written out with all parameters ───────────────────────────
+/** S/N limit [R⊕] and depth [ppm] for the Sun, 127 ppm √h, 280 W m⁻², 4 yr, S/N ≥ 7.1 and b = 0. */
+export const R_REF = 1.2, PPM_REF = 120;
+const teff = (R: number, L: number) => 5778 * (L / R ** 2) ** 0.25;
+/** Approximation for many transits, a circular orbit and k ≪ 1. */
+export const rMinApprox = (R: number, Teff: number, nsr: number, S: number, years: number, q: number) =>
+  R_REF * R * Math.sqrt(Teff / 5778) * Math.sqrt(nsr / 127) * (S / 280) ** -0.125 * (years / 4) ** -0.25 * Math.sqrt(q / 7.1);
+/** Lowest absorbed flux [W m⁻²] at which nMin transits fit into the observing time. */
+export const sMinTransits = (R: number, Teff: number, M: number, years: number, nMin: number) =>
+  238 * R ** 2 * (Teff / 5778) ** 4 * M ** (-2 / 3) * (nMin / years) ** (4 / 3);
+
+export interface LimitFactors { rStar: number; teff: number; nsr: number; flux: number; product: number; full: number }
+/** Factors by which each parameter changes the S/N limit from the hot to the cold side (geometric means). */
+export function limitFactors(p: Population, samples: Record<BiasSample, boolean>, years: number, nMin: number): LimitFactors {
+  const { s_thresh, window: [s0, s1] } = p.meta;
+  const hot = [0, 0, 0, 0, 0, 0], cold = [0, 0, 0, 0, 0, 0];
+  for (const b of p.meta.blocks) {
+    if (!samples[b.sample]) continue;
+    for (let i = b.start; i < b.start + b.n; i++) {
+      const n = nTransits(years, p.P[i]), S = p.S[i];
+      if (n < Math.max(nMin, 1) || S < s0 || S > s1) continue;
+      const a = S > s_thresh ? hot : cold, r = Math.log(p.Rs[i]), ns = 0.5 * Math.log(p.nsr[i]);
+      a[0] += r; a[1] += 0.5 * Math.log(teff(p.Rs[i], p.L[i])); a[2] += ns; a[3] -= 0.125 * Math.log(S);
+      a[4] += r + ns - 0.25 * Math.log(n * p.T[i]); a[5]++;
+    }
+  }
+  const f = [0, 1, 2, 3, 4].map((k) => Math.exp(cold[k] / cold[5] - hot[k] / hot[5]));
+  return { rStar: f[0], teff: f[1], nsr: f[2], flux: f[3], product: f[0] * f[1] * f[2] * f[3], full: f[4] };
+}
+
 // ── Loading ─────────────────────────────────────────────────────────────────
 async function fetchBytes(url: string, size: number): Promise<ArrayBuffer> {
   const res = await fetch(url);

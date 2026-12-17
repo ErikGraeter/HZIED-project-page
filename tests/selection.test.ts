@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import metaJson from '../src/data/selection_bias_meta.json';
-import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, fluxTrend, limitRatio, limitsAt, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
+import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, fluxTrend, limitFactors, limitRatio, limitsAt, rMinApprox, sMinTransits, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
 const meta = metaJson as unknown as SelectionMeta;
 const raw = gunzipSync(readFileSync(new URL('../src/data/selection_bias.bin.gz', import.meta.url)));
@@ -128,6 +128,17 @@ describe('selection bias', () => {
     expect(surveyed(R_GRID.map(() => 0.4)).mean).toBeCloseTo(MEAN_ROCKY, 4);
     for (const [set, c, want] of [[P4, cuts(4), 0], [P4, cuts(4, s), -0.025], [P4, cuts(4, d), 0], [P5, cuts(4, s), 0.006], [P5, cuts(16.5, s), -0.014], [P5, cuts(4, d), 0.069], [ALL, cuts(4, d), 0.049]] as const)
       expect(Math.abs(expectedDelta(pop, set, c) - want)).toBeLessThan(0.0015);
+  });
+  it('writes the S/N limit out with all parameters', () => {
+    for (const h of HOSTS) for (const S of [2000, 280]) for (const y of [400, 4000]) for (const q of [7.1, 20]) {
+      const full = limitsAt(h, S, cuts(y, { snr: q }), meta).rSnr!;
+      expect(rMinApprox(h.R, h.Teff, h.nsr, S, y, q) / full).toBeCloseTo(1, 2);
+    }
+    const sun = HOSTS[1];
+    expect(sMinTransits(1, 5778, 1, 4, 3)).toBeCloseTo(162.2, 1);
+    expect(limitsAt(sun, 163, cuts(4), meta).n).toBe(3); expect(limitsAt(sun, 161, cuts(4), meta).n).toBe(2);
+    const f = limitFactors(pop, P5, 4, 3);
+    expect([f.rStar, f.teff, f.nsr, f.flux, f.product, f.full].map((v) => +v.toFixed(2))).toEqual([0.65, 0.95, 0.97, 1.24, 0.75, 0.75]);
   });
   it('follows the scaling R_min ∝ S^(-1/8) T^(-1/4) while transits are many', () => {
     const c = cuts(4000), a = limitsAt(HOSTS[0], 2000, c, meta).rSnr!, b = limitsAt(HOSTS[0], 200, c, meta).rSnr!;
