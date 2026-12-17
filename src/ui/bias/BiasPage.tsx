@@ -253,7 +253,7 @@ function Explanation({ pop, cuts, hot, cold }: { pop: Population; cuts: Cuts; ho
         </div>
         <BeforeAfter pop={pop} cuts={cuts} />
         <div className="prose bias-after">
-          <p>After the S/N cut the distribution looks almost flat. The small planets are still more common in space, but <M>{CR}</M> rises roughly as fast as <M>{fR}</M> falls, and the survey finds fewer of them.</p>
+          <p>After four years with S/N ≥ 7.1 the distribution looks almost flat. The small planets are still more common in space, but <M>{CR}</M> rises roughly as fast as <M>{fR}</M> falls, so the survey detects a smaller fraction of them.</p>
           <h3>Which side shifts more</h3>
           <p>If all stars and orbits of one side had the same limit <M>{Rm}</M> between <M>{Ra}</M> and <M>{Rb}</M>, the completeness would jump from 0 to 1 at this radius, and (12) and (14) would give</p>
           <Eq num={17}>{row(avg('det'), o('='), frac(row(Rb, o('−'), Rm), row(t('ln'), o('&#8289;'), o('('), Rb, o('/'), Rm, o(')'))))}</Eq>
