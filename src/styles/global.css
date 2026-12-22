@@ -616,9 +616,12 @@ table.prov td { color: var(--ink-2); }
 }
 
 /* ── Selection bias page ───────────────────────────────────────────────── */
-/* subset of STIX Two Math (SIL Open Font License 1.1): equations need a font with a MATH table */
-@font-face { font-family: 'STIX Two Math Subset'; src: url('../assets/fonts/stix-two-math-subset.woff') format('woff'); font-display: swap; }
-math { font-family: 'STIX Two Math Subset', 'STIX Two Math', 'Cambria Math', math; }
+/* Latin Modern (GUST Font License), subsets of the TeX Live files; the math font covers equations and missing symbols */
+@font-face { font-family: 'LM Roman'; src: url('../assets/fonts/lmroman10-regular.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'LM Roman'; font-weight: 600 700; src: url('../assets/fonts/lmroman10-bold.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'LM Roman'; font-style: italic; src: url('../assets/fonts/lmroman10-italic.woff') format('woff'); font-display: swap; }
+@font-face { font-family: 'LM Math'; src: url('../assets/fonts/latinmodern-math-subset.woff') format('woff'); font-display: swap; }
+math { font-family: 'LM Math', 'Latin Modern Math', 'STIX Two Math', 'Cambria Math', math; }
 .bias-top { padding-top: 92px; max-width: 1400px; }
 .bias-head h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.04; margin: 0; }
 .bias-head { margin-bottom: 26px; }
@@ -667,7 +670,7 @@ table.bias-table th.cold { color: var(--cold-soft); }
   .bias-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bias-fig figcaption .bias-hint { display: none; }
   .eq { padding-left: 10px; gap: 8px; }
-  .eq math { font-size: 0.86rem; }
+  .eq math { font-size: 0.82rem; }
 }
 @media (max-width: 620px) { .site-header { gap: 14px; } .brand { font-size: 0; gap: 0; } .tabs { gap: 14px; font-size: 12px; white-space: nowrap; } }
 
@@ -683,3 +686,73 @@ table.ba-table th[colspan] { text-align: center; }
 table.ba-table tr.on td { color: var(--ink); background: rgba(246, 236, 222, 0.06); }
 @media (max-width: 760px) { .ba-grid { grid-template-columns: minmax(0, 1fr); } .ba-panel { max-width: 420px; } }
 table.ba-table thead tr:nth-child(2) th:first-child { text-align: right; }
+.ba-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flux-read { display: flex; flex-wrap: wrap; gap: 2px 18px; margin: 8px 0 0; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.flux-read .h { color: var(--hot-soft); }
+.flux-read .c { color: var(--cold-soft); }
+@media (max-width: 760px) { .ba-grid.two { grid-template-columns: minmax(0, 1fr); } }
+.bias-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
+.bias-pooled { margin-top: 6px; }
+.bias-chips button:disabled { cursor: default; opacity: 0.6; }
+
+/* plain white document style of the selection-bias page */
+html.plain {
+  --bg: #fff; --bg-2: #fff; --surface: #fff; --line: #ddd; --line-2: #999;
+  --ink: #111; --ink-2: #333; --muted: #555; --faint: #777;
+  --hot: #b2182b; --hot-soft: #b2182b; --cold: #2166ac; --cold-soft: #2166ac; --warm-white: #111; --h0: #666;
+  --dot: #666; --dot-lost: #d68c1e;
+  color-scheme: light; background: #fff;
+}
+html.plain .site-header { background: #fff; border-bottom-color: #ccc; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.plain .brand-mark circle:nth-child(2), html.plain .brand-mark path { stroke: #111; }
+html.plain .bias-head h1, html.plain .bias-text h2, html.plain .bias-text .prose h3 { font-family: var(--sans); font-weight: 600; letter-spacing: -0.005em; line-height: 1.25; }
+html.plain .bias-head h1 { font-size: 27px; }
+html.plain .bias-head .lede { font-size: 16px; margin-top: 8px; }
+html.plain .bias-text h2 { font-size: 21px; margin-bottom: 14px; }
+html.plain .bias-text .prose h3 { font-size: 16px; margin: 26px 0 6px; }
+html.plain .bias-text .prose p { font-size: 15px; }
+html.plain .bias-text { padding-top: 36px; padding-bottom: 20px; }
+html.plain .eq { border-left: 0; padding-left: 0; }
+html.plain .chart .grid line { stroke: rgba(0, 0, 0, 0.08); }
+html.plain .bias-chips button[aria-pressed='true'] { background: #222; border-color: #222; color: #fff; }
+html.plain .bias-chips button:hover { border-color: #111; }
+html.plain .seg button[aria-pressed='true'] { background: #222; color: #fff; }
+html.plain .btn:hover { background: #f2f2f2; border-color: #111; }
+html.plain .tooltip { background: #fff; border-color: #999; }
+html.plain table.bias-table tr.on td { background: #f3f3f3; }
+html.plain table.bias-table thead th { color: #111; }
+html.plain ::selection { background: #cfe2f7; }
+
+/* LaTeX look: Latin Modern for text, controls and figures */
+html.plain { --sans: 'LM Roman', 'LM Math', 'Times New Roman', serif; --serif: var(--sans); --mono: var(--sans); }
+html.plain body { font-size: 17px; line-height: 1.5; }
+html.plain .bias-head h1 { font-size: 30px; }
+html.plain .bias-head .lede { font-size: 18px; }
+html.plain .bias-text { max-width: 860px; }
+html.plain .bias-text h2 { font-size: 24px; }
+html.plain .bias-text .prose p, html.plain .bias-text .prose li { font-size: 17.5px; color: #111; line-height: 1.5; max-width: 70ch; }
+html.plain .bias-text .prose ul { margin: 0 0 14px; padding-left: 22px; }
+html.plain .bias-text .prose li { margin: 0 0 7px; }
+html.plain .bias-text .prose .symbols { font-size: 15.5px; color: #444; }
+html.plain .prose sub, html.plain .prose sup { line-height: 0; font-size: 0.72em; }
+html.plain .tabs, html.plain .bias-chips button, html.plain .seg button, html.plain .btn, html.plain .field label, html.plain .ctl-k { font-size: 14px; }
+html.plain .bias-fig figcaption, html.plain .ba figcaption, html.plain .bias-readout dt, html.plain .bias-readout small { font-size: 13.5px; }
+html.plain .tooltip, html.plain .tooltip dd { font-size: 13.5px; }
+html.plain table.bias-table, html.plain .flux-read { font-size: 15px; }
+html.plain table.bias-table th { font-size: 14.5px; font-weight: 600; }
+html.plain .bias-table caption { font-size: 14.5px; }
+html.plain .chart .axis text { font-size: 12px; }
+html.plain .chart .lbl { font-size: 13px; }
+html.plain .ba-panel h4 { font-size: 15.5px; }
+.more { border-top: 1px solid var(--line); margin-top: 18px; }
+.more + .more { margin-top: 0; }
+.more > summary { cursor: pointer; padding: 10px 0; font-size: 16px; color: var(--cold); }
+.more > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.more[open] { padding-bottom: 14px; }
+.more .table-scroll + .table-scroll { margin-top: 26px; }
+@media (max-width: 560px) { html.plain .tabs { font-size: 13px; } }
+html.plain .re { white-space: nowrap; }
+html.plain .re > span { margin-left: -0.08em; }
+html.plain .eq { max-width: none; margin: 0 0 10px; padding: 8px 0; }
+html.plain .eq math { font-size: 1.12rem; }
+@media (max-width: 560px) { html.plain .eq math { font-size: 0.84rem; } }

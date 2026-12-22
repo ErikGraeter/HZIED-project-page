@@ -1,0 +1,89 @@
+{
+ "n": 314377,
+ "columns": [
+  "R",
+  "S",
+  "P",
+  "T",
+  "nsr",
+  "Rs",
+  "L",
+  "t1",
+  "LD"
+ ],
+ "scale": {
+  "R": {
+   "lo": 0.8699118079915169,
+   "hi": 1.6639491377478968,
+   "log": true
+  },
+  "S": {
+   "lo": 0.3558262717663469,
+   "hi": 1612916.5918651724,
+   "log": true
+  },
+  "P": {
+   "lo": 1.7507587647938743,
+   "hi": 2500.171551493879,
+   "log": true
+  },
+  "T": {
+   "lo": 0.18930797968870836,
+   "hi": 97.54357728366395,
+   "log": true
+  },
+  "nsr": {
+   "lo": 9.305999755859375,
+   "hi": 5505.0,
+   "log": true
+  },
+  "Rs": {
+   "lo": 0.164254180470703,
+   "hi": 2.4999662550646,
+   "log": true
+  },
+  "L": {
+   "lo": 0.0022081709693820926,
+   "hi": 7.806588343411201,
+   "log": true
+  },
+  "t1": {
+   "lo": 1.2479119569410408e-06,
+   "hi": 0.9999961711328846,
+   "log": false
+  },
+  "LD": {
+   "lo": 0.564532722793798,
+   "hi": 1.2499999999995017,
+   "log": false
+  }
+ },
+ "blocks": [
+  {
+   "sample": "P1",
+   "real": 0,
+   "start": 0,
+   "n": 16948
+  },
+  {
+   "sample": "P4",
+   "real": 0,
+   "start": 16948,
+   "n": 19378
+  },
+  {
+   "sample": "P5",
+   "real": 0,
+   "start": 36326,
+   "n": 278051
+  }
+ ],
+ "pooled": 100,
+ "provenance": {
+  "source": "scripts/plato_rs_sample/site_raw",
+  "generator": "make_site_raw.py",
+  "export_date": "2026-12-17",
+  "snr": "measurement_uncertainties.detection_snr, method 'optimistic'",
+  "pipeline_commit": "bb97456 with uncommitted changes"
+ }
+}

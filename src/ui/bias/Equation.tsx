@@ -16,9 +16,9 @@ export const unit = (s: string) => `<mspace width="0.2em"/><mtext>${s}</mtext>`;
 export const gap = '<mspace width="1.6em"/>';
 
 export const Rp = sub(i('R'), t('p'));
-export const Rst = sub(i('R'), o('★'));
-export const Mst = sub(i('M'), o('★'));
-export const Lst = sub(i('L'), o('★'));
+export const Rst = sub(i('R'), o('⋆'));
+export const Mst = sub(i('M'), o('⋆'));
+export const Lst = sub(i('L'), o('⋆'));
 export const Sabs = sub(i('S'), t('abs'));
 export const Ntr = sub(i('N'), t('tr'));
 export const Nmin = sub(i('N'), t('min'));
@@ -35,7 +35,7 @@ const wrap = (body: string, block: boolean) => `<math xmlns="http://www.w3.org/1
 export function M({ children }: { children: string }) {
   return <span className="m" dangerouslySetInnerHTML={{ __html: wrap(children, false) }} />;
 }
-export function Eq({ num, children }: { num: number; children: string }) {
+export function Eq({ num, children }: { num: number | string; children: string }) {
   return (
     <div className="eq" id={`eq-${num}`}>
       <div className="eq-body" dangerouslySetInnerHTML={{ __html: wrap(children, true) }} />
