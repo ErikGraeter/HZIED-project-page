@@ -59,7 +59,7 @@ folder; if it is missing, `launch.command` installs it with a local cache
 | `#samples` | open the PLATO stellar samples tab |
 | `#selection-bias` | open the Selection bias tab |
 
-The one-star example of the Selection bias tab reads `src/data/star_example.json` (20 draws of 100 Bioverse planets around one P5 star), written by
+The one-star example of the Selection bias tab reads `src/data/star_example.json` (20 draws of 100 Bioverse planets around one P5 star, and 6000 planets for the normalised radius), written by
 `<bioverse environment>/bin/python scripts/export_star_example.py --repo <HZIED repository>`.
 
 ### Interaction

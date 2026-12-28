@@ -11,6 +11,7 @@ import { BeforeAfter } from './BeforeAfter';
 import { BiasPlot, type Stage } from './BiasPlot';
 import { LimitPlot } from './LimitPlot';
 import { StarExample } from './StarExample';
+import { NormalisedRadius } from './NormalisedRadius';
 import { FluxStep } from './FluxStep';
 import {
   Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
@@ -364,6 +365,17 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
         <StarExample rsun={pop.meta.rsun_in_rearth} />
         <div className="prose">
           <p className="symbols">Here we check the third transit of each planet with its own first transit time (A1). Planets with periods between a third and half of the survey are found only if the first transit comes early enough. The occurrence rates are extrapolated to long periods.</p>
+          <h3 id="bias-norm">Correcting the radii</h3>
+          <p>The survey only cuts off the small planets. Above the limit nothing changes. For each detected planet we therefore ask where it lies between the smallest radius the survey can see at its flux and the largest radius of the test, 1.66 R⊕:</p>
+          <Eq num="E1">{row(i('u'), o('='), frac(row(t('ln'), o('&#8289;'), o('('), i('R'), o('/'), sub(i('R'), t('min')), o(')')), row(t('ln'), o('&#8289;'), o('('), sub(i('R'), t('max')), o('/'), sub(i('R'), t('min')), o(')'))))}</Eq>
+          <p>A planet at the limit has <M>{row(i('u'), o('='), n(0))}</M>, the largest one <M>{row(i('u'), o('='), n(1))}</M>. We then stretch this position back to the full range, which starts at 0.87 R⊕:</p>
+          <Eq num="E2">{row(sub(i('R'), t('norm')), o('='), n('0.87'), unit('R⊕'), gapS, sup(paren(frac(n('1.66'), n('0.87'))), i('u')))}</Eq>
+          <p>Without a HZIED, hot and cold planets then have the same radius distribution again, the one from before the survey.</p>
+        </div>
+        <NormalisedRadius rsun={pop.meta.rsun_in_rearth} />
+        <div className="prose">
+          <p>Switch on the HZIED. With the S/N cut the selection hides it in the detected radii. In the normalised radii the hot planets are larger, as they should be. The difference is a bit smaller than the 10 % we put in, because some small hot planets are found only thanks to their inflation.</p>
+          <p className="symbols">Limits below 0.87 R⊕ are set to 0.87 R⊕. The logarithm belongs to the radii drawn by Bioverse, which follow 1/R. For another distribution the formula changes, so for real planets the distribution has to be assumed or estimated.</p>
         </div>
       </section>
 

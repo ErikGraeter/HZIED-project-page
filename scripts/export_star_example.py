@@ -7,7 +7,8 @@ Same star and planet step as selection_bias/single_star_detection_limit.ipynb of
 
     <bioverse environment>/bin/python scripts/export_star_example.py --repo <HZIED repository>
 
-Writes src/data/star_example.json: star, draws (S, R, P [d], t1 [periods]) and hot - cold mean radii of a large sample.
+Writes src/data/star_example.json: star, draws (S, R, P [d], t1 [periods]), 6000 planets of the flux window for the
+normalised radius and hot - cold mean radii of a large sample.
 """
 import argparse
 import json
@@ -29,7 +30,7 @@ import sbc_completeness as cm  # noqa: E402
 
 T, SNR, PPM, S_EARTH, YEAR = 4., 7.1, 50., 238., 365.25
 S_HI, S_LO, WINDOW, S_THRESH = 1e4, 10., (20., 2000.), 280.
-N, DRAWS, SEED, N_LARGE = 100, 20, 42, 150_000
+N, DRAWS, SEED, N_LARGE, N_MANY = 100, 20, 42, 150_000, 6000
 
 stars = cm.target_stars(['P5']).dropna()
 near = stars[(abs(stars.R_st - 1.2) < .01) & (abs(stars.M_st - 1.08) < .02)]
@@ -68,13 +69,15 @@ for wname, w in (('all', big.S > 0), ('window', big.S.between(*WINDOW))):
     for cut, k in (('none', big.S > 0), ('snr', three & (big.R >= r_min(big.S))), ('depth', three & (big.R >= star.R_st * 109.2 * np.sqrt(PPM * 1e-6)))):
         h, c = big.R[w & k & (big.S > S_THRESH)], big.R[w & k & (big.S <= S_THRESH)]
         large[f'{wname}_{cut}'] = dict(dR=round(h.mean() - c.mean(), 4), se=round(float(np.hypot(h.sem(), c.sem())), 4))
+many = big[big.S.between(*WINDOW)].iloc[:N_MANY]           # window planets for the normalised radius
 r = lambda x, d: [round(float(v), d) for v in x]
 out = dict(
     star=dict(sample='P5', R=round(float(star.R_st), 3), M=round(float(star.M_st), 3), Teff=round(float(star.T_eff_st)), L=round(float(star.L_st), 3), nsr=round(float(star.nsr), 1),
               V=round(float(extra['plato_v_mag']), 1) if 'plato_v_mag' in extra else None, distance_pc=round(float(extra['d'])) if 'd' in extra else None),
     years=T, n_large=N_LARGE, large=large,
+    many=dict(S=r(many.S, 1), R=r(many.R, 3), three=[int(v) for v in (many.t1 + 2) * many.P <= T * YEAR]),
     draws=[(lambda p: dict(S=r(p.S, 2), R=r(p.R, 4), P=r(p.P, 2), t1=r(p.t1, 4)))(draw(N, SEED + k)) for k in range(DRAWS)])
 target = Path(__file__).resolve().parent.parent / 'src' / 'data' / 'star_example.json'
 target.write_text(json.dumps(out, separators=(',', ':')))
-print(json.dumps({k: v for k, v in out.items() if k != 'draws'}, indent=1), target.stat().st_size, 'bytes', [c for c in catalogue.columns][:30])
+print(json.dumps({k: v for k, v in out.items() if k not in ('draws', 'many')}, indent=1), target.stat().st_size, 'bytes', [c for c in catalogue.columns][:30])
 d0 = draw(N, SEED); print('first draw: hot', (d0.S > 280).sum(), 'cold', (d0.S <= 280).sum(), 'in window', d0.S.between(*WINDOW).sum())

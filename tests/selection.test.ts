@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import reference from './selection_reference.json';
-import { EXAMPLE, exampleLastFlux, exampleLimit, exampleMeans, examplePlanets } from '../src/model/starExample';
+import { EXAMPLE, correctedPlanets, normalisedRadius, exampleLastFlux, exampleLimit, exampleMeans, examplePlanets } from '../src/model/starExample';
 import metaJson from '../src/data/selection_bias_meta.json';
 import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, fluxTrend, limitFactors, limitRatio, limitsAt, rMinApprox, sMinTransits, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
@@ -173,6 +173,20 @@ describe('one-star example', () => {
       expect(p).toHaveLength(100);
       expect(p.filter((q) => q.detected && q.S < exampleLastFlux() * 0.99)).toHaveLength(0);
     }
+  });
+  it('normalises the radii: no difference without a HZIED, a weaker one with 10 % inflation', () => {
+    expect(normalisedRadius(R_ROCKY[1], 1.2)).toBeCloseTo(R_ROCKY[1], 6);
+    expect(normalisedRadius(1.2, 1.2)).toBeCloseTo(R_ROCKY[0], 6);
+    const side = (x: number, key: 'R' | 'norm') => {
+      const v = correctedPlanets('snr', rsun, x);
+      return [meanSe(v.filter((p) => p.S > 280).map((p) => p[key])), meanSe(v.filter((p) => p.S <= 280).map((p) => p[key]))] as const;
+    };
+    const [h, c] = side(0, 'norm'), [hr, cr] = side(0, 'R'), [h1, c1] = side(0.1, 'norm');
+    expect(hr.mean - cr.mean).toBeLessThan(-0.08);
+    expect(Math.abs(h.mean - c.mean) / Math.hypot(h.se, c.se)).toBeLessThan(3);
+    expect(Math.abs(h.mean - MEAN_ROCKY)).toBeLessThan(0.02);
+    expect(h1.mean / c1.mean - 1).toBeGreaterThan(0.05);
+    expect(h1.mean / c1.mean - 1).toBeLessThan(0.1);
   });
   it('shows the bias of the S/N cut when all draws are merged', () => {
     const all = EXAMPLE.draws.flatMap((_, k) => examplePlanets(k, 'snr', rsun));
