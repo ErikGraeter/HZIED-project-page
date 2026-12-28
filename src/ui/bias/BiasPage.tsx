@@ -12,6 +12,7 @@ import { BiasPlot, type Stage } from './BiasPlot';
 import { LimitPlot } from './LimitPlot';
 import { StarExample } from './StarExample';
 import { NormalisedRadius } from './NormalisedRadius';
+import { SurveyStack } from './SurveyStack';
 import { FluxStep } from './FluxStep';
 import {
   Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
@@ -376,6 +377,15 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
         <div className="prose">
           <p>Switch on the HZIED. With the S/N cut the selection hides it in the detected radii. In the normalised radii the hot planets are larger, as they should be. The difference is a bit smaller than the 10 % we put in, because some small hot planets are found only thanks to their inflation.</p>
           <p className="symbols">Limits below 0.87 R⊕ are set to 0.87 R⊕. The logarithm belongs to the radii drawn by Bioverse, which follow 1/R. For another distribution the formula changes, so for real planets the distribution has to be assumed or estimated.</p>
+          <h3 id="bias-stack">The same for all PLATO stars, 1000 surveys</h3>
+          <p>Now every star has its own size and noise, so every planet gets its own limit, which follows from its measured S/N:</p>
+          <Eq num="E3">{row(subsup(i('R'), t('min'), t('S/N')), o('='), i('R'), sqrt(frac(n('7.1'), t('S/N'))))}</Eq>
+          <p>We simulate 1000 PLATO surveys without a HZIED. Around M dwarfs (P4) the detected cold planets look about 2 % larger than the hot ones. After the normalisation both sides agree and lie at the mean from before the survey.</p>
+        </div>
+        <SurveyStack />
+        <div className="prose">
+          <p>Switch to one survey: the difference is then mostly chance, because only about 14 cold planets are found in P4 and 26 in all samples. The correction removes the bias, not this scatter. To detect a HZIED we still need more cold planets or planet masses.</p>
+          <p className="symbols">Radius errors of 3 % and flux errors of 5 % are included. The third transit is counted from its own time. Planets with a limit above 1.5 R⊕ (about 1 %) are left out of the normalised sample, because their visible range is too short.</p>
         </div>
       </section>
 

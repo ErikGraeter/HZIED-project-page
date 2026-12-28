@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import reference from './selection_reference.json';
 import { EXAMPLE, correctedPlanets, normalisedRadius, exampleLastFlux, exampleLimit, exampleMeans, examplePlanets } from '../src/model/starExample';
+import { SURVEYS, surveyTotals } from '../src/model/surveyMeans';
 import metaJson from '../src/data/selection_bias_meta.json';
 import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, fluxTrend, limitFactors, limitRatio, limitsAt, rMinApprox, sMinTransits, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
@@ -193,5 +194,22 @@ describe('one-star example', () => {
     const d = (survey: boolean) => { const q = exampleMeans(all, true, survey); return q.hot.mean - q.cold.mean; };
     expect(Math.abs(d(false))).toBeLessThan(0.04);
     expect(Math.abs(d(true) - EXAMPLE.large.window_snr.dR)).toBeLessThan(0.05);
+  });
+});
+
+describe('1000 surveys before and after the normalisation', () => {
+  it('has a bias before and none after the normalisation', () => {
+    const d = (sample: 'P4' | 'P5' | 'all', r: 'R' | 'norm') => surveyTotals(sample, false, r, SURVEYS.n_surveys);
+    expect(d('P4', 'R').delta).toBeLessThan(-0.02);
+    expect(d('all', 'R').delta / d('all', 'R').se).toBeLessThan(-3);
+    for (const k of ['P4', 'P5', 'all'] as const) {
+      expect(Math.abs(d(k, 'norm').delta) / d(k, 'norm').se).toBeLessThan(3);
+      expect(Math.abs(d(k, 'norm').cold.mean - MEAN_ROCKY)).toBeLessThan(0.01);
+    }
+  });
+  it('keeps the HZIED visible', () => {
+    const q = surveyTotals('all', true, 'norm', SURVEYS.n_surveys);
+    expect(q.delta).toBeGreaterThan(0.06);
+    expect(q.scatter).toBeGreaterThan(0.04);
   });
 });

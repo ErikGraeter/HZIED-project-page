@@ -61,6 +61,7 @@ folder; if it is missing, `launch.command` installs it with a local cache
 
 The one-star example of the Selection bias tab reads `src/data/star_example.json` (20 draws of 100 Bioverse planets around one P5 star, and 6000 planets for the normalised radius), written by
 `<bioverse environment>/bin/python scripts/export_star_example.py --repo <HZIED repository>`.
+The figure with 1000 surveys reads `src/data/survey_means.json`, written by `scripts/export_survey_means.py` with the same arguments.
 
 ### Interaction
 
