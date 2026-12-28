@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import pooledJson from '../src/data/selection_bias_pooled_meta.json';
 import reference from './selection_reference.json';
+import { EXAMPLE, exampleLastFlux, exampleLimit, exampleMeans, examplePlanets } from '../src/model/starExample';
 import metaJson from '../src/data/selection_bias_meta.json';
 import { HOSTS, MEAN_ROCKY, R_ROCKY, decodePooled, decodePopulation, evaluate, expectedDelta, fluxBins, fluxTrend, limitFactors, limitRatio, limitsAt, rMinApprox, sMinTransits, meanSe, simulated, summarise, testPlanets, surveyed, withWindow, R_GRID, type Cuts, type PooledMeta, type SelectionMeta } from '../src/model/selection';
 
@@ -156,5 +157,27 @@ describe('selection bias', () => {
     const c = cuts(4000), a = limitsAt(HOSTS[0], 2000, c, meta).rSnr!, b = limitsAt(HOSTS[0], 200, c, meta).rSnr!;
     expect(b / a).toBeCloseTo(10 ** (1 / 8), 2);
     expect(limitsAt(HOSTS[0], 2000, cuts(64000), meta).rSnr! / a).toBeCloseTo(0.5, 2);
+  });
+});
+
+describe('one-star example', () => {
+  const rsun = meta.rsun_in_rearth;
+  it('reproduces the limits and the last flux of the analysis notebook', () => {
+    expect(exampleLimit('snr', 280, rsun)).toBeCloseTo(1.15, 1);
+    expect(exampleLimit('depth', 280, rsun)).toBeCloseTo(0.93, 2);
+    expect(exampleLastFlux()).toBeCloseTo(133, -1);
+  });
+  it('keeps 100 planets per draw and finds none without a third transit', () => {
+    for (let k = 0; k < EXAMPLE.draws.length; k++) {
+      const p = examplePlanets(k, 'depth', rsun);
+      expect(p).toHaveLength(100);
+      expect(p.filter((q) => q.detected && q.S < exampleLastFlux() * 0.99)).toHaveLength(0);
+    }
+  });
+  it('shows the bias of the S/N cut when all draws are merged', () => {
+    const all = EXAMPLE.draws.flatMap((_, k) => examplePlanets(k, 'snr', rsun));
+    const d = (survey: boolean) => { const q = exampleMeans(all, true, survey); return q.hot.mean - q.cold.mean; };
+    expect(Math.abs(d(false))).toBeLessThan(0.04);
+    expect(Math.abs(d(true) - EXAMPLE.large.window_snr.dR)).toBeLessThan(0.05);
   });
 });

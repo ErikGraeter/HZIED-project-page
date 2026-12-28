@@ -10,6 +10,7 @@ import { fmt, fmtSigma, signed } from '../format';
 import { BeforeAfter } from './BeforeAfter';
 import { BiasPlot, type Stage } from './BiasPlot';
 import { LimitPlot } from './LimitPlot';
+import { StarExample } from './StarExample';
 import { FluxStep } from './FluxStep';
 import {
   Eq, Lst, M, Mst, NSR, Nmin, Ntr, Rdepth, Rp, Rsn, Rst, SN, Sabs, T14, dmin, floor, frac, gap, i, n, o, paren, qmin, row, sqrt, sub, subsup, sup, t, unit,
@@ -352,6 +353,18 @@ const Explanation = memo(function Explanation({ pop, tracers, cuts, hot, cold, r
           </table>
         </div>
         </details>
+      </section>
+
+      <section className="section bias-text" aria-labelledby="bias-star">
+        <h2 id="bias-star">Example: 100 planets around one star</h2>
+        <div className="prose">
+          <p>We take one star of the P5 sample and let Bioverse draw 100 rocky planets around it, from 10,000 down to 10 W/m². Radius and flux are independent, so hot and cold planets have the same size on average. Each new draw scatters around that.</p>
+          <p>Switch on the window and then the survey. With the S/N cut the limit rises towards cold planets, small cold planets are lost, and the detected cold planets look larger. The limit at 50 ppm is flat and treats both sides alike.</p>
+        </div>
+        <StarExample rsun={pop.meta.rsun_in_rearth} />
+        <div className="prose">
+          <p className="symbols">Here we check the third transit of each planet with its own first transit time (A1). Planets with periods between a third and half of the survey are found only if the first transit comes early enough. The occurrence rates are extrapolated to long periods.</p>
+        </div>
       </section>
 
       <section className="section bias-text" aria-labelledby="bias-who">
